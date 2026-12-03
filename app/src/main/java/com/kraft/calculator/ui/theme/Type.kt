@@ -31,6 +31,8 @@ val KraftTypography = Typography(
 // Expression sizes are adaptive: shorter expressions render larger for visual weight.
 object DisplayFontSizes {
     val heroResult = 57.sp
+    val heroStep48 = 48.sp
+    val heroStep40 = 40.sp
     val expressionShort = 24.sp
     val expressionMedium = 21.sp
     val expressionLong = 18.sp

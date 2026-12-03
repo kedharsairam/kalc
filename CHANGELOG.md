@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Measured fit-to-width display ladder for value, expression and result; no raw sp in the ladder.
+- Screen-reader descriptions for display, ticker and status badges; Compose UI suite added for
+  calculation, Back navigation, destructive confirmation and long input.
+
 - Fixed silent plaintext history fallback: Keystore-owned IVs, fail-closed writes and legacy
   re-encryption; added instrumented crypto tests and backup-rule tests.
 - Replaced public debug-key release signing with a private keystore and CI secrets; release assets

@@ -25,8 +25,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import com.kraft.calculator.domain.AngleMode
 import com.kraft.calculator.domain.CalculationEntry
 import com.kraft.calculator.domain.CalculatorMode
@@ -90,7 +93,7 @@ fun CalculatorDisplay(
         }
     }
 
-    Column(
+    BoxWithConstraints(
         modifier = modifier
             .fillMaxWidth()
             .defaultMinSize(minHeight = DisplayMinHeight.minHeight)
@@ -100,6 +103,19 @@ fun CalculatorDisplay(
                 top = KraftSpacing.Spacing8,
                 bottom = KraftSpacing.Spacing8,
             ),
+    ) {
+    val availableWidth = maxWidth
+    val heroCandidates = listOf(
+        DisplayFontSizes.heroResult, DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
+        KraftTypeScale.LargeTitle, KraftTypeScale.Title1, DisplayFontSizes.expressionShort,
+    )
+    val expressionCandidates = listOf(
+        DisplayFontSizes.expressionShort, DisplayFontSizes.expressionMedium,
+        DisplayFontSizes.expressionLong, DisplayFontSizes.expressionVeryLong,
+        KraftTypeScale.Caption1,
+    )
+    Column(
+        modifier = Modifier.fillMaxSize(),
         verticalArrangement = Arrangement.Bottom,
     ) {
         // ── Ticker tape ──────────────────────────────────────────────────────
@@ -165,15 +181,19 @@ fun CalculatorDisplay(
                         ),
                     horizontalArrangement = Arrangement.End,
                 ) {
+                    val formatted = remember(displayValue) { formatWithGrouping(displayValue) }
+                    val style = TextStyle(fontSize = DisplayFontSizes.heroResult, fontWeight = FontWeight.Bold)
+                    val fitted = fittedFontSize(formatted, style, heroCandidates, availableWidth)
                     Text(
-                        text = remember(displayValue) { formatWithGrouping(displayValue) },
-                        fontSize = DisplayFontSizes.heroResult,
+                        text = formatted,
+                        fontSize = fitted,
                         fontWeight = FontWeight.Bold,
                         color = colors.textPrimary,
                         textAlign = TextAlign.End,
                         maxLines = 2,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { contentDescription = "Value $formatted" },
                     )
                 }
             } else {
@@ -182,14 +202,8 @@ fun CalculatorDisplay(
                 LaunchedEffect(expression) {
                     heroScroll.scrollTo(heroScroll.maxValue)
                 }
-                val exprSize = remember(expression) {
-                    when {
-                        expression.length > 30 -> DisplayFontSizes.expressionVeryLong
-                        expression.length > 20 -> DisplayFontSizes.expressionLong
-                        expression.length > 12 -> DisplayFontSizes.expressionMedium
-                        else -> DisplayFontSizes.expressionShort
-                    }
-                }
+                val exprStyle = TextStyle(fontSize = DisplayFontSizes.expressionShort, fontWeight = FontWeight.Normal)
+                val exprSize = fittedFontSize(expression, exprStyle, expressionCandidates, availableWidth)
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -209,11 +223,15 @@ fun CalculatorDisplay(
                         maxLines = 2,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.semantics { contentDescription = "Expression $expression" },
                     )
                 }
+                val resultText = remember(result) { formatWithGrouping(result) }
+                val resultStyle = TextStyle(fontSize = DisplayFontSizes.heroResult, fontWeight = FontWeight.Bold, fontFamily = FontFamily.Monospace)
+                val resultSize = fittedFontSize(resultText, resultStyle, heroCandidates, availableWidth)
                 Text(
-                    text = remember(result) { formatWithGrouping(result) },
-                    fontSize = DisplayFontSizes.heroResult,
+                    text = resultText,
+                    fontSize = resultSize,
                     fontWeight = FontWeight.Bold,
                     fontFamily = FontFamily.Monospace,
                     color = colors.textPrimary,
@@ -224,6 +242,7 @@ fun CalculatorDisplay(
                         .fillMaxWidth()
                         .horizontalScroll(rememberScrollState())
                         .padding(top = KraftSpacing.Spacing6)
+                        .semantics { contentDescription = "Result $resultText" }
                         .combinedClickable(
                             onClick = {},
                             onLongClick = { copyText(result, "result") },
@@ -255,6 +274,7 @@ fun CalculatorDisplay(
         // ── Divider ───────────────────────────────────────────────────────────
         HairlineDivider(colors)
     }
+    }
 }
 
 
@@ -283,7 +303,8 @@ private fun TickerTape(
                 textAlign = TextAlign.End,
                 maxLines = 1,
                 softWrap = false,
-                modifier = Modifier.padding(vertical = KraftSpacing.BorderWidth),
+                modifier = Modifier.padding(vertical = KraftSpacing.BorderWidth)
+                    .semantics { contentDescription = "Previous calculation $entry" },
             )
         }
     }
@@ -389,6 +410,7 @@ private fun MiniBadge(label: String, bg: androidx.compose.ui.graphics.Color, fg:
             fontSize = DisplayFontSizes.badge,
             fontWeight = FontWeight.SemiBold,
             color = fg,
+            modifier = Modifier.semantics { contentDescription = "Status $label" },
         )
     }
 }
