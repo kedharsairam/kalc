@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Redesigned the calculator header as one cohesive surface: an app mark and name on the left, the
+  Basic/Sci control and overflow menu grouped on the right, and a hairline separator against the
+  readout. The menu button now has spring press feedback and haptics.
+
+
 - Tools is now a full screen pushed onto the navigation stack, not a bottom sheet. Settings pushes
   and pops on the same stack; only History remains a transient sheet.
 - Settings rebuilt with an app identity card, uppercase grouped sections, icon badges, disclosure
