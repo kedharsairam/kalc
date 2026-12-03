@@ -52,6 +52,18 @@ object DisplayFontSizes {
    * because the result is what the eye lands on. Same tabular figures, one step down.
    */
   val historyResult = 24.sp
+
+  /**
+   * Compact scientific-mode status (angle mode, SHIFT/ALPHA/HYP...). Shown only when the
+   * scientific keypad is active, as plain muted text — never as a bar of coloured badges.
+   */
+  val status = KraftTypeScale.Caption1
+}
+
+/** Weights for the calculator readout. Regular keeps long numbers calm and legible. */
+object DisplayWeight {
+  val hero = FontWeight.Normal
+  val expression = FontWeight.Normal
 }
 
 /**

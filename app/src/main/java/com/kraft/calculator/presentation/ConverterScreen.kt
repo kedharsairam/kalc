@@ -36,11 +36,15 @@ fun ConverterScreen(
     onBack: () -> Unit,
     colors: ThemeColors,
     modifier: Modifier = Modifier,
+    embedded: Boolean = false,
 ) {
     var tool by remember { mutableStateOf(ConverterTool.UNITS) }
 
     Scaffold(
-        topBar = {
+        topBar = if (embedded) {
+            {}
+        } else {
+            {
             TopAppBar(
                 title = { Text("Tools", fontWeight = FontWeight.SemiBold) },
                 navigationIcon = {
@@ -56,8 +60,9 @@ fun ConverterScreen(
                     containerColor = colors.background,
                 ),
             )
+            }
         },
-        containerColor = colors.background,
+        containerColor = if (embedded) androidx.compose.ui.graphics.Color.Transparent else colors.background,
         modifier = modifier,
     ) { padding ->
         Column(

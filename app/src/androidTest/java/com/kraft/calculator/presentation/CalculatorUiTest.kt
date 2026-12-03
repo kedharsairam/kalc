@@ -51,4 +51,14 @@ class CalculatorUiTest {
         rule.waitForIdle()
         rule.onNodeWithContentDescription("Result 1.23456789e19", substring = true).assertIsDisplayed()
     }
+
+    @Test fun toolsSheetOpensAndCloses() {
+        press("Tools")
+        rule.onNodeWithText("Units").assertIsDisplayed()
+        rule.onNodeWithText("EMI").assertIsDisplayed()
+        rule.onNodeWithText("GST").assertIsDisplayed()
+        rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("All clear").assertIsDisplayed()
+    }
 }

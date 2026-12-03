@@ -26,14 +26,10 @@
 #         that define how every app in the Kraft portfolio is built. The user created these specifically
 #         to implement Apple's design language. You must know these to work on any Kraft app.
 
-# STEP 3: Read the Kalc audit
-#   File: AUDIT.md
-#   Why: This is the full 784-line audit and score of Kalc v2.2.0. It contains:
-#         - Complete file-by-file review (38 files across 4 layers)
-#         - Scoring across 5 dimensions (Architecture, Code Quality, Design, Principles, Checklist)
-#         - All issues identified (P0 critical, P1 high, P2 medium, P3 low)
-#         - What was fixed in this session vs what remains
-#         - Executive summary with the adapted current score
+# STEP 3: Read the current Kalc audit
+#   File: AUDIT-2026-12-03.md
+#   Why: Current audit and score (172/200 = 86/100), including the first-party
+#         Apple-style follow-up. AUDIT.md is the historical 2026-09-21 pass.
 
 # STEP 4: Read the privacy policy
 #   File: PRIVACY.md
@@ -83,9 +79,22 @@
 #   Storage: Room (history), DataStore (settings), AES-256-GCM encrypted (AndroidKeyStore)
 #   Tests: 67 @Test methods in CalculatorEngineTest.kt (domain only)
 #   CI: GitHub Actions, ubuntu-latest, JDK 21, runs assembleDebug + lintDebug + testDebugUnitTest
-#   Release: softprops/action-gh-release@v2, debug-signed APK
+#   Release: softprops/action-gh-release@v2, debug-signed APK (historical — now private signing)
 #
-# KALC STATE AT SESSION END (2026-09-21):
+# CURRENT STATE (2026-12-03):
+#   - First-party Apple-style pass is done. Appearance is system-driven: Android
+#     chooses light or dark, Kalc follows. No in-app theme picker, no custom
+#     theme palettes. Keys are monochrome with one orange accent, rounded-square.
+#   - The Glance widget is a launcher: system surface, hairline separator, idle
+#     readout and one orange Open action. It opens the app; it does not calculate
+#     on the home screen.
+#   - Current score: 172/200 = 86/100 (AUDIT-2026-12-03.md). AUDIT.md and the
+#     Hermes-era notes below are historical.
+#   - Release signing uses a private keystore with SHA-256 checksums, not the
+#     public debug key. CI secrets still need configuring.
+#   - Open: human TalkBack pass and a release-APK/widget smoke test.
+#
+# HISTORICAL — KALC STATE AT SESSION END (2026-09-21), superseded by the block above:
 #   All P0 issues fixed (2→0):
 #     - PRIVACY.md created
 #     - proguard-rules.pro cleaned (Flutter rules removed)
@@ -95,7 +104,9 @@
 #
 #   All P1 issues fixed (5→0):
 #     - Theme system wired: CalculatorScreen now reads theme from settings via rememberThemeColors()
+#       (historical — the picker and palettes were removed in the 2026-12-03 pass)
 #     - Theme picker added to SettingsScreen (2×2 grid: System/Dark/Light/Amoled)
+#       (historical — superseded by system appearance)
 #     - Files renamed: HistoryRepository2.kt → RoomHistoryRepository.kt, HistoryRepository.kt → LegacyHistoryRepository.kt
 #     - CI now runs testDebugUnitTest
 #     - CHANGELOG.md created

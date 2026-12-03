@@ -1,6 +1,5 @@
 package com.kraft.calculator.ui.theme
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -10,17 +9,20 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.unit.dp
 import com.kraft.calculator.data.AppTheme
-import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.tokens.KraftRadius
 
+/**
+ * Material colour scheme for the few stock components we still use (switches,
+ * sliders, dialogs, sheets). Kept neutral on purpose: the keypad's orange lives
+ * in [ThemeColors] and is never promoted to a global Material accent.
+ */
 private val LightColorScheme = lightColorScheme(
-    primary = AccentBlue,
+    primary = ControlFillLight,
     onPrimary = Color.White,
-    secondary = AccentPurple,
+    secondary = ControlFillLight,
     onSecondary = Color.White,
-    error = AccentRed,
+    error = AccentRedLight,
     onError = Color.White,
     surface = SurfaceLight,
     onSurface = TextPrimaryLight,
@@ -32,12 +34,12 @@ private val LightColorScheme = lightColorScheme(
 )
 
 private val DarkColorScheme = darkColorScheme(
-    primary = AccentBlueDark,
-    onPrimary = Color.White,
-    secondary = AccentPurpleDark,
-    onSecondary = Color.White,
-    error = AccentRedDark,
-    onError = Color.White,
+    primary = ControlFillDark,
+    onPrimary = OnSegmentSelectedDark,
+    secondary = ControlFillDark,
+    onSecondary = OnSegmentSelectedDark,
+    error = AccentRed,
+    onError = OnSegmentSelectedDark,
     surface = SurfaceDark,
     onSurface = TextPrimaryDark,
     surfaceVariant = SurfaceSecondaryDark,
@@ -54,23 +56,23 @@ val KraftShapes = Shapes(
     extraLarge = RoundedCornerShape(KraftRadius.Hero),
 )
 
-/** Maps [AppTheme] + system dark mode to the correct [ThemeColors] instance. */
+/**
+ * Maps a persisted [AppTheme] to system-following colours.
+ *
+ * The in-app theme picker is gone, so [theme] is intentionally ignored: the
+ * parameter stays only for source/data compatibility with stored settings.
+ */
+@Suppress("UNUSED_PARAMETER")
 fun ThemeColors.fromTheme(theme: AppTheme, systemIsDark: Boolean): ThemeColors {
-    return when (theme) {
-        AppTheme.SYSTEM -> if (systemIsDark) KraftThemeColors.dark else KraftThemeColors.light
-        AppTheme.LIGHT -> KraftThemeColors.light
-        AppTheme.DARK -> KraftThemeColors.dark
-        AppTheme.AMOLED -> KraftThemeColors.amoledGrey
-    }
+    return if (systemIsDark) KraftThemeColors.dark else KraftThemeColors.light
 }
 
-/// Compose-local theme colors, backed by KraftThemeColors.
-/// Provides the active theme (light/dark/amoled) to any composable in the tree.
-val LocalThemeColors = compositionLocalOf { KraftThemeColors.dark }
+/** Active colours for the current tree, always light or dark (never a custom scheme). */
+val LocalThemeColors = compositionLocalOf { KraftThemeColors.light }
 
 @Composable
 fun KraftTheme(
-    colors: ThemeColors = KraftThemeColors.dark,
+    colors: ThemeColors = KraftThemeColors.light,
     content: @Composable () -> Unit,
 ) {
     val colorScheme = if (colors == KraftThemeColors.dark || colors == KraftThemeColors.amoledGrey)

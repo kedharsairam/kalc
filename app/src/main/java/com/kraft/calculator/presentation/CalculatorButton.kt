@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -18,61 +19,57 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.kraft.calculator.ui.theme.AccentOrangeLight
-import com.kraft.calculator.ui.theme.AccentPurpleLight
-import com.kraft.calculator.ui.theme.AccentRedLight
-import com.kraft.calculator.ui.theme.DarkOnGreen
+import com.kraft.calculator.ui.theme.CalculatorFontSizes
+import com.kraft.calculator.ui.theme.DarkOnAccent
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
-import com.kraft.calculator.ui.theme.CalculatorFontSizes
-import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftRadius
+import com.kraft.ui.tokens.KraftSpacing
 
 /** Styles a calculator button by its role in the UI. */
 enum class CalculatorButtonStyle {
-    /** Numeric input (0-9, decimal). Largest type, neutral background. */
+    /** Numeric input (0-9, decimal). Largest type, neutral surface. */
     NUMBER,
-    /** Arithmetic operators (+, −, ×, ÷, ^). Accent blue, medium weight. */
+    /** Arithmetic operators (+, −, ×, ÷, ^). Orange with dark ink. */
     OPERATOR,
-    /** Utility keys (AC, CE, %, √, ⋯). Surface tertiary, medium type. */
+    /** Utility keys (AC, CE, %, √, ⋯). Gray surface, primary text. */
     UTILITY,
-    /** Equals key. Distinct green confirm color, semi-bold. */
+    /** Equals key. Same orange as operators, bolder weight. */
     EQUALS,
-    /** Scientific functions (sin, cos, ln, log ⋯). Orange accent on surface. */
+    /** Scientific functions (sin, cos, ln, log ⋯). Gray surface, secondary text. */
     SCIENTIFIC,
-    /** Memory keys (MC, MR, M+, M−). Purple accent on surface. */
+    /** Memory keys (MC, MR, M+, M−). Gray surface, secondary text. */
     MEMORY,
-    /** Toggle keys (DEG/RAD/GRAD, ALPHA, 2nd). Green when active. */
+    /** Toggle keys (DEG/RAD/GRAD, ALPHA, 2nd). Orange when active. */
     TOGGLE,
-    /** Alpha / variable keys. Red accent to signal alternate layer. */
+    /** Variable keys. Gray surface, secondary text. */
     ALPHA,
-    /** Shift-Sci keys (sinh, cosh, tanh on 2nd layer). Orange accent. */
-    SHIFT_SCI
+    /** Shifted scientific functions. Gray surface, secondary text. */
+    SHIFT_SCI,
 }
 
 /** Pair of background and foreground colors for a button. */
-data class ButtonColors(val background: androidx.compose.ui.graphics.Color, val foreground: androidx.compose.ui.graphics.Color)
+data class ButtonColors(val background: Color, val foreground: Color)
 
 /**
- * Returns the background/foreground pair for [style], accounting for [isActive]
- * (used by toggle-style buttons like DEG/RAD/GRAD).
+ * Background/foreground pair for [style].
  *
- * Color assignment follows Apple's guidance: one visual accent per button type,
- * white text on all colored backgrounds (semantic contrast, not theme color),
- * and destructive red reserved exclusively for the alpha/variable layer.
+ * One accent only — orange — used for operators, equals and active toggles, always
+ * with dark ink. Numbers sit on neutral system surfaces; utilities, scientific,
+ * memory and alpha keys are gray with secondary text. No blue/green/purple/red
+ * key language remains; destructive red belongs to history clearing alone.
  */
 fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeColors): ButtonColors {
-    val isLight = colors == KraftThemeColors.light
     return when (style) {
         CalculatorButtonStyle.NUMBER -> ButtonColors(
             background = colors.surfaceSecondary,
             foreground = colors.textPrimary,
         )
         CalculatorButtonStyle.OPERATOR -> ButtonColors(
-            background = colors.accentBlue,
-            foreground = androidx.compose.ui.graphics.Color.White,
+            background = colors.accentOrange,
+            foreground = DarkOnAccent,
         )
         CalculatorButtonStyle.UTILITY -> ButtonColors(
             background = colors.surfaceTertiary,
@@ -80,38 +77,36 @@ fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeC
         )
         CalculatorButtonStyle.EQUALS -> ButtonColors(
             background = colors.accentEquals,
-            foreground = DarkOnGreen,
+            foreground = DarkOnAccent,
         )
         CalculatorButtonStyle.SCIENTIFIC -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = if (isLight) AccentOrangeLight else colors.accentOrange,
+            foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.MEMORY -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = if (isLight) AccentPurpleLight else colors.accentPurple,
+            foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.TOGGLE -> if (isActive) ButtonColors(
-            background = colors.accentGreen,
-            foreground = DarkOnGreen,
+            background = colors.accentOrange,
+            foreground = DarkOnAccent,
         ) else ButtonColors(
             background = colors.surfaceTertiary,
-            foreground = colors.textTertiary,
+            foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.ALPHA -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = if (isLight) AccentRedLight else colors.accentRed,
+            foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.SHIFT_SCI -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = if (isLight) AccentOrangeLight else colors.accentOrange,
+            foreground = colors.textSecondary,
         )
     }
 }
 
-
-
-/** Returns the font size for [style], using calculator-specific scale. */
-fun buttonFontSize(style: CalculatorButtonStyle, largeFont: Boolean = false): androidx.compose.ui.unit.TextUnit {
+/** Returns the font size for [style], using the calculator-specific scale. */
+fun buttonFontSize(style: CalculatorButtonStyle, largeFont: Boolean = false): TextUnit {
     return when (style) {
         CalculatorButtonStyle.NUMBER -> if (largeFont) CalculatorFontSizes.numberLarge else CalculatorFontSizes.number
         CalculatorButtonStyle.OPERATOR, CalculatorButtonStyle.EQUALS -> if (largeFont) CalculatorFontSizes.operatorLarge else CalculatorFontSizes.operator
@@ -121,7 +116,7 @@ fun buttonFontSize(style: CalculatorButtonStyle, largeFont: Boolean = false): an
     }
 }
 
-/** Returns the font weight for [style]. Only EQUALS is semi-bold; all others medium or normal. */
+/** Only EQUALS is semi-bold; all other keys stay medium or regular. */
 fun buttonFontWeight(style: CalculatorButtonStyle): FontWeight {
     return when (style) {
         CalculatorButtonStyle.NUMBER -> FontWeight.Normal
@@ -131,16 +126,14 @@ fun buttonFontWeight(style: CalculatorButtonStyle): FontWeight {
 }
 
 /**
- * Composition local that controls whether haptic feedback is enabled for button presses.
+ * Composition local controlling haptic feedback on button presses.
  * Set from settings via `LocalHapticsEnabled provides ...` in the screen.
  */
 val LocalHapticsEnabled = staticCompositionLocalOf { true }
 
 /**
- * Returns an accessibility content description for [label].
- *
- * Maps symbolic labels (⌫, ±, ÷, ×, sin⁻¹, etc.) to spoken descriptions
- * so TalkBack reads meaningful text instead of the symbol character.
+ * Accessibility content description for [label]: symbolic keys are spoken as words
+ * so TalkBack reads meaningful text instead of a glyph.
  */
 fun buttonDescription(label: String): String = when (label) {
     "⌫", "DEL" -> "Delete"
@@ -188,9 +181,8 @@ fun buttonDescription(label: String): String = when (label) {
 /**
  * A single calculator keypad button.
  *
- * Uses [CalculatorButtonStyle] to determine color, font size, and weight.
- * Provides semantic labels for accessibility and haptic feedback when enabled.
- * Minimum touch target is 44dp per Apple HIG.
+ * Shape is deliberately fixed: a rounded rectangle at [KraftRadius.Standard].
+ * It is never a circle or a pill. Minimum touch target is 44dp per Apple HIG.
  */
 @Composable
 fun CalculatorButton(
@@ -200,7 +192,7 @@ fun CalculatorButton(
     modifier: Modifier = Modifier,
     isActive: Boolean = false,
     largeFont: Boolean = false,
-    colors: ThemeColors = com.kraft.calculator.ui.theme.KraftThemeColors.light,
+    colors: ThemeColors = KraftThemeColors.light,
 ) {
     val (bg, fg) = buttonColors(style, isActive, colors)
     val fontSize = buttonFontSize(style, largeFont)

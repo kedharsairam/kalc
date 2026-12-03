@@ -23,9 +23,9 @@
 #
 # Also in the Kalc project root:
 # ├── AUDIT.md                  ← historical 2026-09-21 audit (superseded)
-# ├── AUDIT-2026-12-03.md     ← current audit and adapted score
-# ├── PRIVACY.md                ← Kalc privacy policy (72 lines)
-# ├── CHANGELOG.md              ← Keep a Changelog, v2.2.0 entry
+# ├── AUDIT-2026-12-03.md     ← current audit and adapted score (172/200, 86/100)
+# ├── PRIVACY.md                ← Kalc privacy policy (system appearance, no theme picker)
+# ├── CHANGELOG.md              ← Keep a Changelog; v2.2.0 + Unreleased Apple-style entries
 # └── OPENCODE_HANDOFF.md       ← Detailed transfer document (alternative to this index)
 
 # ═══════════════════════════════════════════════════════════════════════
@@ -47,9 +47,9 @@
 #    every layer), complete audit results, all code changes made this session,
 #    build/deployment status, remaining work, and user's key instructions.
 #
-# 4. AUDIT.md (in project root)
-#    The full 784-line audit. Detailed scoring, all P0/P1/P2/P3 issues,
-#    what was fixed, what remains. Reference for specific findings.
+# 4. AUDIT-2026-12-03.md (in project root)
+#    The current audit and adapted score (172/200 = 86/100), including the
+#    first-party Apple-style follow-up. AUDIT.md is the historical 2026-09-21 pass.
 #
 # 5. PRIVACY.md (in project root)
 #    Kalc's privacy policy. Required reading — Kalc has no network, no analytics,
@@ -62,30 +62,22 @@
 # QUICK START (if you just want to start working)
 # ═══════════════════════════════════════════════════════════════════════
 
-# You are Jarvis. Your user is Kedhar Sairam. You are working on Kalc v2.2.0
-# at C:\Users\kedhar\projects\kalc (or ~/projects/kalc).
+# You are Jarvis. Your user is Kedhar Sairam. You are working on Kalc v2.2.0 at
+# /home/kedhar/Projects/kalc-android (the Windows path above is historical).
 #
-# Current state:
-#   - All P0/P1 issues from the audit are FIXED
-#   - Token plumbing complete (CalculatorButton, CalculatorDisplay, Theme.kt,
-#     BasicKeypad, ScientificKeypad all use Kraft tokens now)
-#   - Build is green: ./gradlew assembleDebug
-#   - APK deployed to phone
-#   - Remaining: ConverterScreen, HistorySheet, SettingsScreen still have inline
-#     values; visual redesign (motion, component changes) not started
+# Current state (2026-12-03 — supersedes the Hermes-era notes below):
+#   - First-party Apple-style pass done: appearance is system-driven (no theme
+#     picker, no app-local palettes). Monochrome keys, one orange accent,
+#     rounded-square keys and panels.
+#   - The Glance widget is a launcher, not a calculator: system surface, hairline
+#     separator, idle readout and one orange Open action. It opens the app.
+#   - All P0/P1 audit issues are fixed; current score 172/200 = 86/100 in
+#     AUDIT-2026-12-03.md.
+#   - Build command: ./gradlew compileDebugKotlin (JDK 21 at /home/kedhar/Tools/jdk-21).
+#   - Open: human TalkBack pass, release-APK/widget smoke test, CI signing secrets.
 #
-# To continue the Apple design pass (Phase 2):
-#   1. Read KRAFT_STANDARDS.md (DESIGN.md section especially)
-#   2. Read HERMES_SESSION_SUMMARY.md (REMAINING WORK section)
-#   3. Read the 3 remaining files with inline values:
-#      - app/src/main/java/com/kraft/calculator/presentation/ConverterScreen.kt
-#      - app/src/main/java/com/kraft/calculator/presentation/HistorySheet.kt
-#      - app/src/main/java/com/kraft/calculator/presentation/SettingsScreen.kt
-#   4. Apply Kraft tokens (KraftSpacing, KraftRadius, KraftTypeScale) to replace
-#      all inline dp/sp values
-#   5. Add motion system (animateContentSize, AnimatedVisibility, etc.) per DESIGN.md
-#   6. Add ReduceMotion support
-#   7. Build and deploy: ./gradlew assembleDebug && adb install -r ...
+# Do not treat the Hermes "REMAINING WORK" list as current work: the theme picker,
+# custom palettes and widget-answer copy it describes were superseded in December 2026.
 
 # ═══════════════════════════════════════════════════════════════════════
 # GITHUB REPOS (source of truth for all pushed data)

@@ -1,6 +1,6 @@
 # Kalc Privacy Policy
 
-**Last updated:** September 2026
+**Last updated:** December 2026
 
 ## Overview
 
@@ -24,7 +24,8 @@ Kalc stores the following data locally on your device:
 - You can clear history at any time from the History panel.
 
 ### Settings
-- Your preferences (vibration toggle, theme selection, decimal precision, history size) are stored locally using Android DataStore (`kalc_settings`).
+- Your preferences (vibration toggle, decimal precision, history size) are stored locally using Android DataStore (`kalc_settings`).
+- Appearance follows the Android system light/dark setting; Kalc has no in-app theme picker. A theme value left over from an older build is ignored.
 - DataStore stores preferences locally in a plaintext protobuf file under `files/datastore/`; that file is excluded from backup and device transfer. It is not used for secrets.
 
 ### Legacy Data
@@ -68,4 +69,4 @@ For questions about this policy, see the source code at [github.com/kedharsairam
 
 ---
 
-*This policy is accurate as of Kalc v2.2.0. It may be updated in future versions; the updated version will be dated accordingly.*
+*This policy is accurate as of Kalc v2.2.0 and the December 2026 Apple-style pass. It may be updated in future versions; the updated version will be dated accordingly.*

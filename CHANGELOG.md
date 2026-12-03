@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Tools (unit converter, EMI, GST) now opens as a bottom sheet over the calculator instead of replacing the screen.
+
+- Apple-style pass: the app is now system-appearance driven with monochrome keys, one orange
+  primary accent and rounded-square keys. The in-app theme picker and custom palettes are gone.
+- Restyled the Glance launcher widget to match: system surface, hairline separator, large idle
+  readout and one orange Open action. Copy is honest — it opens the app, it does not calculate
+  on the home screen — and the layout is bounded for 180x110dp and 2x text.
 - Measured fit-to-width display ladder for value, expression and result; no raw sp in the ladder.
 - Screen-reader descriptions for display, ticker and status badges; Compose UI suite added for
   calculation, Back navigation, destructive confirmation and long input.

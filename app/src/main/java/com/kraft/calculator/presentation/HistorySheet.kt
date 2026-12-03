@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.outlined.DeleteOutline
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.mutableStateOf
@@ -63,15 +63,15 @@ fun HistorySheet(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = "History",
-                      style = MaterialTheme.typography.displaySmall,
-                      fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.displaySmall,
+                    fontWeight = FontWeight.Bold,
                     color = colors.textPrimary,
                 )
                 if (history.isNotEmpty()) {
                     Spacer(Modifier.width(KraftSpacing.Spacing8))
                     Surface(
                         color = colors.surfaceTertiary,
-                        shape = androidx.compose.foundation.shape.RoundedCornerShape(KraftSpacing.Spacing12),
+                        shape = androidx.compose.foundation.shape.RoundedCornerShape(KraftRadius.Standard),
                     ) {
                         Text(
                             text = history.size.toString(),
@@ -108,7 +108,7 @@ fun HistorySheet(
                 verticalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing12),
             ) {
                 Icon(
-                    imageVector = Icons.Default.History,
+                    imageVector = Icons.Outlined.History,
                     contentDescription = null,
                     modifier = Modifier.size(KraftSpacing.Spacing56),
                     tint = colors.textTertiary,
@@ -153,12 +153,20 @@ fun HistorySheet(
             title = { Text("Clear all history?") },
             text = { Text("This removes ${history.size} saved calculation${if (history.size == 1) "" else "s"}. This cannot be undone.") },
             confirmButton = {
-                TextButton(onClick = {
-                    onClearAll()
-                    confirmClear = false
-                }) { Text("Clear", color = colors.accentRed) }
+                TextButton(
+                    onClick = {
+                        onClearAll()
+                        confirmClear = false
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.accentRed),
+                ) { Text("Clear") }
             },
-            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { confirmClear = false },
+                    colors = ButtonDefaults.textButtonColors(contentColor = colors.textSecondary),
+                ) { Text("Cancel") }
+            },
         )
     }
 }
@@ -227,7 +235,7 @@ private fun HistoryTile(
                 modifier = Modifier.size(KraftSpacing.TouchTarget),
             ) {
                 Icon(
-                    imageVector = Icons.Default.DeleteOutline,
+                    imageVector = Icons.Outlined.DeleteOutline,
                     contentDescription = "Delete ${entry.expression}",
                     tint = colors.textTertiary,
                     modifier = Modifier.size(KraftSpacing.Spacing20),

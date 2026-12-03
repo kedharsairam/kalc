@@ -2,6 +2,12 @@
 # Created: 2026-09-21 by Hermes assistant (Jarvis persona)
 # Session: Kalc v2.2.0 in-depth audit, scoring, fixes, and Apple design pass (Phase 1)
 # This document captures ALL knowledge gathered during the Hermes session.
+#
+# STATUS NOTE (2026-12-03): this is a historical record. The custom theme picker and the
+# light/dark/amoled palettes described below were later removed: Kalc now follows the system
+# appearance, with monochrome keys, one orange accent and rounded-square keys. The Glance
+# widget is a launcher that opens the app, not a calculator that answers on the home screen.
+# Current score and design state: AUDIT-2026-12-03.md and opencode-knowledge/INDEX.md.
 
 # ═══════════════════════════════════════════════════════════════════════
 # USER PROFILE

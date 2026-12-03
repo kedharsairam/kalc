@@ -8,40 +8,37 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.kraft.calculator.data.AppSettings
-import com.kraft.calculator.data.SettingsRepository
+import com.kraft.calculator.presentation.CalculatorViewModel
 import com.kraft.calculator.presentation.CalculatorScreen
 import com.kraft.calculator.ui.theme.KraftTheme
 import com.kraft.calculator.ui.theme.KraftThemeColors
-import com.kraft.calculator.ui.theme.ThemeColors
-import com.kraft.calculator.ui.theme.fromTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        val settingsRepository = SettingsRepository(this)
         setContent {
-            val settings by settingsRepository.settings.collectAsState(initial = AppSettings())
+            // Appearance always follows the system. Persisted AppTheme values are
+            // left untouched for data compatibility, but no in-app picker sets them.
             val systemDark = isSystemInDarkTheme()
-            val colors: ThemeColors = KraftThemeColors.light.fromTheme(settings.theme, systemDark)
-            val darkChrome = colors == KraftThemeColors.dark || colors == KraftThemeColors.amoledGrey
+            val colors = if (systemDark) KraftThemeColors.dark else KraftThemeColors.light
 
-            LaunchedEffect(darkChrome) {
+            LaunchedEffect(systemDark) {
                 WindowCompat.getInsetsController(window, window.decorView)?.apply {
-                    isAppearanceLightStatusBars = !darkChrome
-                    isAppearanceLightNavigationBars = !darkChrome
+                    isAppearanceLightStatusBars = !systemDark
+                    isAppearanceLightNavigationBars = !systemDark
                 }
             }
 
             KraftTheme(colors = colors) {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    val viewModel: com.kraft.calculator.presentation.CalculatorViewModel = viewModel()
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = colors.background,
+                ) {
+                    val viewModel: CalculatorViewModel = viewModel()
                     CalculatorScreen(viewModel = viewModel)
                 }
             }

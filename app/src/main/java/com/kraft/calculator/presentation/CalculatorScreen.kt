@@ -1,5 +1,6 @@
 package com.kraft.calculator.presentation
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
@@ -14,19 +15,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.activity.compose.BackHandler
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.style.TextAlign
+import com.kraft.calculator.domain.AngleMode
 import com.kraft.calculator.domain.CalculatorMode
+import com.kraft.calculator.ui.theme.DisplayFontSizes
 import com.kraft.calculator.ui.theme.LocalThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
-import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftRadius
+import com.kraft.ui.tokens.KraftSpacing
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -62,11 +61,18 @@ fun CalculatorScreen(
     }
 
     if (showConverter) {
-        ConverterScreen(
-            onBack = { showConverter = false },
-            colors = activeColors,
-        )
-        return
+        ModalBottomSheet(
+            onDismissRequest = { showConverter = false },
+            sheetState = sheetState,
+            containerColor = activeColors.surface,
+            shape = RoundedCornerShape(topStart = KraftRadius.Modal, topEnd = KraftRadius.Modal),
+        ) {
+            ConverterScreen(
+                onBack = { showConverter = false },
+                colors = activeColors,
+                embedded = true,
+            )
+        }
     }
 
     if (showHistory) {
@@ -74,7 +80,7 @@ fun CalculatorScreen(
             onDismissRequest = { showHistory = false },
             sheetState = sheetState,
             containerColor = activeColors.background,
-            shape = RoundedCornerShape(topStart = KraftRadius.Medium, topEnd = KraftRadius.Medium),
+            shape = RoundedCornerShape(topStart = KraftRadius.Modal, topEnd = KraftRadius.Modal),
             dragHandle = {
                 Box(
                     modifier = Modifier
@@ -82,7 +88,7 @@ fun CalculatorScreen(
                         .width(KraftSpacing.DragHandleWidth)
                         .height(KraftSpacing.Spacing6)
                         .background(
-                            color = activeColors.textPrimary.copy(alpha = 0.2f),
+                            color = activeColors.textTertiary.copy(alpha = 0.35f),
                             shape = RoundedCornerShape(KraftRadius.Pill),
                         ),
                 )
@@ -109,7 +115,7 @@ fun CalculatorScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
-                        ModePill(
+                        ModeSegmentedControl(
                             currentMode = state.mode,
                             onModeChange = { viewModel.onButtonPressed("MODE") },
                             colors = activeColors,
@@ -120,27 +126,29 @@ fun CalculatorScreen(
                     IconButton(onClick = { showConverter = true }) {
                         Icon(
                             imageVector = Icons.Outlined.SwapHoriz,
-                            contentDescription = "Unit converter",
-                            tint = activeColors.accentBlue,
+                            contentDescription = "Tools",
+                            tint = activeColors.textSecondary,
                         )
                     }
                     IconButton(onClick = { showSettings = true }) {
                         Icon(
                             imageVector = Icons.Outlined.Settings,
                             contentDescription = "Settings",
-                            tint = activeColors.accentBlue,
+                            tint = activeColors.textSecondary,
                         )
                     }
                     IconButton(onClick = { showHistory = true }) {
                         Icon(
                             imageVector = Icons.Outlined.History,
                             contentDescription = "History",
-                            tint = activeColors.accentBlue,
+                            tint = activeColors.textSecondary,
                         )
                     }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = activeColors.background.copy(alpha = 0.85f),
+                    containerColor = activeColors.background,
+                    titleContentColor = activeColors.textPrimary,
+                    actionIconContentColor = activeColors.textSecondary,
                 ),
             )
         },
@@ -153,60 +161,99 @@ fun CalculatorScreen(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-        // Both modes use the natural keypad height; the display absorbs the remaining space.
-        val keypadHeight = KeypadSizing.scientificTotalHeight(maxWidth)
-        Column(Modifier.fillMaxSize()) {
-            CalculatorDisplay(
-                expression = state.expression,
-                result = state.result,
-                error = state.error,
-                mode = state.mode,
-                history = state.history,
-                lastResult = state.lastResult,
-                variables = state.variables,
-                isSecondMode = state.isSecondMode,
-                isAlphaMode = state.isAlphaMode,
-                isHypMode = state.isHypMode,
-                isEngMode = state.isEngMode,
-                isSDMode = state.isSDMode,
-                isDCMode = state.isDCMode,
-                memory = state.memory,
-                angleMode = state.angleMode,
-                modifier = Modifier.weight(1f),
-                colors = activeColors,
-                snackbarHostState = snackbarHostState,
-            )
-
-            androidx.compose.runtime.CompositionLocalProvider(
-                LocalHapticsEnabled provides settings.vibrationEnabled
-            ) {
-                when (state.mode) {
-                    CalculatorMode.BASIC -> BasicKeypad(
-                        onButtonPressed = viewModel::onButtonPressed,
-                        keypadHeight = keypadHeight,
-                        colors = activeColors,
-                    )
-                    CalculatorMode.SCIENTIFIC -> ScientificKeypad(
-                        onButtonPressed = viewModel::onButtonPressed,
-                        keypadHeight = keypadHeight,
-                        angleMode = state.angleMode,
-                        isSecondMode = state.isSecondMode,
-                        isAlphaMode = state.isAlphaMode,
-                        isHypMode = state.isHypMode,
-                        isEngMode = state.isEngMode,
-                        isSDMode = state.isSDMode,
-                        colors = activeColors,
+            // Both modes use the natural keypad height; the display absorbs the remaining space.
+            val keypadHeight = KeypadSizing.scientificTotalHeight(maxWidth)
+            Column(Modifier.fillMaxSize()) {
+                // Scientific state stays visible, but as one quiet line only in Sci mode.
+                if (state.mode == CalculatorMode.SCIENTIFIC) {
+                    val status = buildList {
+                        add(
+                            when (state.angleMode) {
+                                AngleMode.DEGREE -> "DEG"
+                                AngleMode.RADIAN -> "RAD"
+                                AngleMode.GRAD -> "GRAD"
+                            }
+                        )
+                        if (state.isSecondMode) add("SHIFT")
+                        if (state.isAlphaMode) add("ALPHA")
+                        if (state.isHypMode) add("HYP")
+                        if (state.isEngMode) add("ENG")
+                        if (state.isSDMode) add("SD")
+                        if (state.isDCMode) add("d/c")
+                        if (state.memory != 0.0) add("M")
+                    }
+                    Text(
+                        text = status.joinToString(" · "),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontSize = DisplayFontSizes.status,
+                        color = activeColors.textTertiary,
+                        textAlign = TextAlign.End,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                horizontal = KraftSpacing.Spacing20,
+                                vertical = KraftSpacing.Spacing4,
+                            )
+                            .semantics {
+                                contentDescription = "Calculator status: ${status.joinToString(", ")}"
+                            },
                     )
                 }
+
+                CalculatorDisplay(
+                    expression = state.expression,
+                    result = state.result,
+                    error = state.error,
+                    mode = state.mode,
+                    history = state.history,
+                    lastResult = state.lastResult,
+                    variables = state.variables,
+                    isSecondMode = state.isSecondMode,
+                    isAlphaMode = state.isAlphaMode,
+                    isHypMode = state.isHypMode,
+                    isEngMode = state.isEngMode,
+                    isSDMode = state.isSDMode,
+                    isDCMode = state.isDCMode,
+                    memory = state.memory,
+                    angleMode = state.angleMode,
+                    modifier = Modifier.weight(1f),
+                    colors = activeColors,
+                    snackbarHostState = snackbarHostState,
+                )
+
+                CompositionLocalProvider(
+                    LocalHapticsEnabled provides settings.vibrationEnabled
+                ) {
+                    when (state.mode) {
+                        CalculatorMode.BASIC -> BasicKeypad(
+                            onButtonPressed = viewModel::onButtonPressed,
+                            keypadHeight = keypadHeight,
+                            colors = activeColors,
+                        )
+                        CalculatorMode.SCIENTIFIC -> ScientificKeypad(
+                            onButtonPressed = viewModel::onButtonPressed,
+                            keypadHeight = keypadHeight,
+                            angleMode = state.angleMode,
+                            isSecondMode = state.isSecondMode,
+                            isAlphaMode = state.isAlphaMode,
+                            isHypMode = state.isHypMode,
+                            isEngMode = state.isEngMode,
+                            isSDMode = state.isSDMode,
+                            colors = activeColors,
+                        )
+                    }
+                }
             }
-        }
         }
     }
 }
 
-/// Apple-style capsule toggle for Basic / Sci mode in the nav bar center.
+/**
+ * Subtle Basic/Sci segmented control. The selected segment reads as system chrome —
+ * white in light mode, gray in dark — with no coloured capsule or blue highlight.
+ */
 @Composable
-private fun ModePill(
+private fun ModeSegmentedControl(
     currentMode: CalculatorMode,
     onModeChange: () -> Unit,
     colors: ThemeColors,
@@ -215,8 +262,9 @@ private fun ModePill(
         modifier = Modifier
             .background(
                 color = colors.surfaceTertiary,
-                shape = RoundedCornerShape(KraftRadius.Standard),
-            ),
+                shape = RoundedCornerShape(KraftRadius.Small),
+            )
+            .padding(KraftSpacing.Spacing4),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         for (mode in CalculatorMode.entries) {
@@ -230,26 +278,28 @@ private fun ModePill(
 
             Box(
                 modifier = Modifier
-                    .defaultMinSize(minHeight = KraftSpacing.TouchTarget)
+                    .defaultMinSize(
+                        minWidth = KraftSpacing.TouchTarget,
+                        minHeight = KraftSpacing.TouchTarget,
+                    )
                     .clip(RoundedCornerShape(KraftRadius.Small))
                     .selectable(
                         selected = isSelected,
-                        onClick = { onModeChange() },
+                        onClick = { if (!isSelected) onModeChange() },
                         role = Role.Tab,
                     )
                     .semantics { contentDescription = description }
                     .background(
-                        color = if (isSelected) colors.accentBlue else Color.Transparent,
+                        color = if (isSelected) colors.segmentSelected else Color.Transparent,
                         shape = RoundedCornerShape(KraftRadius.Small),
                     )
-                    .padding(horizontal = KraftSpacing.Spacing16, vertical = KraftSpacing.Spacing8),
+                    .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = label,
                     style = MaterialTheme.typography.labelLarge,
-                    color = if (isSelected) Color.White
-                    else colors.textTertiary,
+                    color = if (isSelected) colors.onSegmentSelected else colors.textSecondary,
                 )
             }
         }
