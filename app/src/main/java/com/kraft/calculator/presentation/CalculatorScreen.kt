@@ -3,8 +3,12 @@ package com.kraft.calculator.presentation
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.*
@@ -26,6 +30,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,6 +46,7 @@ import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.motion.rememberReduceMotion
 import com.kraft.ui.tokens.KraftRadius
 import com.kraft.ui.tokens.KraftSpacing
+import com.kraft.ui.tokens.KraftTypeScale
 
 private const val DISPLAY_WEIGHT = 0.32f
 private const val KEYPAD_WEIGHT = 0.68f
@@ -149,14 +155,13 @@ private fun CalculatorHome(
             .windowInsetsPadding(WindowInsets.statusBars),
     ) {
         Column(Modifier.fillMaxSize()) {
-            CalculatorTopBar(
+            DisplayCornerControls(
                 mode = state.mode,
                 onModeChange = { onButton("MODE") },
                 onTools = onTools,
                 onHistory = onHistory,
                 onSettings = onSettings,
                 colors = colors,
-                reduceMotion = reduceMotion,
             )
 
             if (state.mode == CalculatorMode.SCIENTIFIC) {
@@ -216,6 +221,7 @@ private fun CalculatorHome(
                 colors = colors,
                 snackbarHostState = snackbarHostState,
             )
+
 
             BoxWithConstraints(
                 modifier = Modifier
@@ -278,132 +284,132 @@ private fun CalculatorHome(
 }
 
 /**
- * The calculator header, rebuilt as one considered object rather than two floating widgets.
- *
- * A single surface carries the app mark and name on the left, and the mode control plus overflow
- * menu on the right, separated by a hairline. A bottom divider gives the bar an edge against the
- * readout below it — Structure, not decoration.
+ * Mode switching as a first-party segmented control living inside the readout area — no header,
+ * no app bar. A neutral track carries a spring-sliding thumb; the selected label takes primary
+ * weight. Haptics on press, and Reduce Motion snaps the thumb instead of sliding it.
  */
 @Composable
-private fun CalculatorTopBar(
+private fun PolishedModeSwitch(
+    mode: CalculatorMode,
+    onModeChange: () -> Unit,
+    colors: ThemeColors,
+) {
+    val reduceMotion = rememberReduceMotion()
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
+    val isSci = mode == CalculatorMode.SCIENTIFIC
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .width(KraftSpacing.Spacing56 * 3)
+            .clip(KalcDesign.Control)
+            .background(colors.surfaceTertiary)
+            .padding(KraftSpacing.Spacing4),
+    ) {
+        val segmentWidth = maxWidth / 2
+        val thumbOffset by animateDpAsState(
+            targetValue = if (isSci) segmentWidth else 0.dp,
+            animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.6f, stiffness = 500f),
+            label = "mode thumb",
+        )
+        Box(
+            modifier = Modifier
+                .offset(x = thumbOffset)
+                .width(segmentWidth)
+                .height(KraftSpacing.TouchTarget)
+                .clip(KalcDesign.Control)
+                .background(colors.segmentSelected),
+        )
+        Row(modifier = Modifier.height(KraftSpacing.TouchTarget)) {
+            ModeSegment("Basic", selected = !isSci, colors) {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                if (isSci) onModeChange()
+            }
+            ModeSegment("Sci", selected = isSci, colors) {
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                if (!isSci) onModeChange()
+            }
+        }
+    }
+}
+
+@Composable
+private fun RowScope.ModeSegment(
+    label: String,
+    selected: Boolean,
+    colors: ThemeColors,
+    onClick: () -> Unit,
+) {
+    val description = if (label == "Basic") {
+        if (selected) "Basic mode, selected" else "Switch to Basic mode"
+    } else {
+        if (selected) "Scientific mode, selected" else "Switch to Scientific mode"
+    }
+    Box(
+        modifier = Modifier
+            .weight(1f)
+            .fillMaxHeight()
+            .clickable(onClick = onClick, role = Role.Tab, onClickLabel = description)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelLarge.copy(fontFamily = KalcFontFamily),
+            color = if (selected) colors.onSegmentSelected else colors.textSecondary,
+        )
+    }
+}
+
+/**
+ * No header surface at all. The Basic/Sci switch and the menu are quiet typography in the
+ * display's top corners — the calculator is just readout and keypad, as a first-party tool would
+ * be. Both controls keep the same content descriptions, so behaviour and tests are unchanged.
+ */
+@Composable
+private fun DisplayCornerControls(
     mode: CalculatorMode,
     onModeChange: () -> Unit,
     onTools: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
     colors: ThemeColors,
-    reduceMotion: Boolean,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
-    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
-    val menuInteraction = remember { MutableInteractionSource() }
-    val menuPressed by menuInteraction.collectIsPressedAsState()
-    val menuScale by animateFloatAsState(
-        targetValue = if (menuPressed) KalcDesign.SheetPressScale else 1f,
-        animationSpec = KalcDesign.press(reduceMotion),
-        label = "menu press",
-    )
 
-    Column {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(KraftSpacing.Spacing64)
-                .background(colors.surface)
-                .padding(horizontal = KraftSpacing.Spacing16),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(KraftSpacing.Spacing32)
-                        .clip(KalcDesign.Control)
-                        .background(colors.accentOrange),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        text = "=",
-                        style = TextStyle(
-                            fontFamily = KalcFontFamily,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = DisplayFontSizes.expressionMedium,
-                        ),
-                        color = colors.onAccent,
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = KraftSpacing.Spacing20)
+            .padding(top = KraftSpacing.Spacing8),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        PolishedModeSwitch(mode, onModeChange, colors)
+
+        Box {
+            Text(
+                text = "•••",
+                style = MaterialTheme.typography.titleMedium.copy(fontFamily = KalcFontFamily),
+                color = colors.textTertiary,
+                modifier = Modifier
+                    .padding(horizontal = KraftSpacing.Spacing8, vertical = KraftSpacing.Spacing4)
+                    .clickable(
+                        onClick = { menuOpen = true },
+                        role = Role.Button,
+                        onClickLabel = "More options",
                     )
-                }
-                Spacer(Modifier.width(KraftSpacing.Spacing8))
-                Text(
-                    text = "Kalc",
-                    style = TextStyle(
-                        fontFamily = KalcFontFamily,
-                        fontWeight = FontWeight.SemiBold,
-                        fontSize = DisplayFontSizes.expressionMedium,
-                    ),
-                    color = colors.textPrimary,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing8),
+                    .semantics { contentDescription = "More options" },
+            )
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                containerColor = colors.surface,
             ) {
-                ModeSegmentedControl(
-                    currentMode = mode,
-                    onModeChange = {
-                        haptics.performHapticFeedback(
-                            androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
-                        )
-                        onModeChange()
-                    },
-                    colors = colors,
-                )
-                Box {
-                    IconButton(
-                        onClick = {
-                            haptics.performHapticFeedback(
-                                androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove,
-                            )
-                            menuOpen = true
-                        },
-                        modifier = Modifier
-                            .size(KraftSpacing.TouchTarget)
-                            .graphicsLayer { scaleX = menuScale; scaleY = menuScale }
-                            .clip(KalcDesign.Control)
-                            .background(colors.surfaceTertiary),
-                        interactionSource = menuInteraction,
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.MoreVert,
-                            contentDescription = "More options",
-                            tint = colors.textSecondary,
-                        )
-                    }
-                    DropdownMenu(
-                        expanded = menuOpen,
-                        onDismissRequest = { menuOpen = false },
-                        containerColor = colors.surface,
-                    ) {
-                        MenuAction("Tools", Icons.Outlined.SwapHoriz, colors) {
-                            menuOpen = false
-                            onTools()
-                        }
-                        MenuAction("History", Icons.Outlined.History, colors) {
-                            menuOpen = false
-                            onHistory()
-                        }
-                        MenuAction("Settings", Icons.Outlined.Settings, colors) {
-                            menuOpen = false
-                            onSettings()
-                        }
-                    }
-                }
+                MenuAction("Tools", Icons.Outlined.SwapHoriz, colors) { menuOpen = false; onTools() }
+                MenuAction("History", Icons.Outlined.History, colors) { menuOpen = false; onHistory() }
+                MenuAction("Settings", Icons.Outlined.Settings, colors) { menuOpen = false; onSettings() }
             }
         }
-        HorizontalDivider(
-            thickness = KraftSpacing.BorderWidth,
-            color = colors.separator.copy(alpha = 0.5f),
-        )
     }
 }
 
@@ -430,6 +436,7 @@ private fun ModeSegmentedControl(
     currentMode: CalculatorMode,
     onModeChange: () -> Unit,
     colors: ThemeColors,
+    compact: Boolean = false,
 ) {
     Row(
         modifier = Modifier
@@ -466,7 +473,10 @@ private fun ModeSegmentedControl(
                         color = if (isSelected) colors.segmentSelected else Color.Transparent,
                         shape = KalcDesign.Control,
                     )
-                    .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
+                    .padding(
+                        horizontal = if (compact) KraftSpacing.Spacing8 else KraftSpacing.Spacing12,
+                        vertical = KraftSpacing.Spacing8,
+                    ),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(

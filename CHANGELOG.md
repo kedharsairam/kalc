@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- Removed the header surface entirely. Mode switching is now a compact inline segmented control in
+  the readout's top-left corner with a spring-sliding thumb, haptics and Reduce Motion support; the
+  menu sits as quiet typography in the top-right. The calculator is just display and keypad.
+
+
 - Redesigned the calculator header as one cohesive surface: an app mark and name on the left, the
   Basic/Sci control and overflow menu grouped on the right, and a hairline separator against the
   readout. The menu button now has spring press feedback and haptics.
