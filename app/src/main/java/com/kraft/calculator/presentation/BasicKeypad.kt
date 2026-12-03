@@ -38,11 +38,7 @@ fun BasicKeypad(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    start = KraftSpacing.Spacing4,
-                    end = KraftSpacing.Spacing4,
-                    bottom = gap,
-                ),
+                .padding(bottom = gap),
         ) {
             val rows = listOf(
                 listOf("⌫", "AC", "%", "÷"),
@@ -52,7 +48,7 @@ fun BasicKeypad(
                 listOf("±", "0", ".", "="),
             )
             rows.forEachIndexed { index, row ->
-                KeyRow(row, rowHeight, keySize, gap, onButtonPressed, colors)
+                KeyRow(row, rowHeight, keySize, gap, onButtonPressed, colors, index == rows.lastIndex)
                 if (index < rows.lastIndex) Spacer(Modifier.height(gap))
             }
         }
@@ -67,6 +63,7 @@ private fun KeyRow(
     gap: Dp,
     onButtonPressed: (String) -> Unit,
     colors: ThemeColors,
+    lastRow: Boolean = false,
 ) {
     fun style(label: String) = when (label) {
         "⌫", "AC", "%", "±" -> CalculatorButtonStyle.UTILITY
@@ -87,7 +84,7 @@ private fun KeyRow(
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                contentAlignment = Alignment.Center,
+                contentAlignment = if (lastRow) Alignment.BottomCenter else Alignment.Center,
             ) {
                 CalculatorButton(
                     label = label,

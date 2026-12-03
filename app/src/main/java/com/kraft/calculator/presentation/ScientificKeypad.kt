@@ -122,7 +122,6 @@ fun ScientificKeypad(
 ) {
     val gap = KeypadSizing.GridGap
     val sectionGap = KraftSpacing.Spacing8
-    val bottomGap = KraftSpacing.Spacing4
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val width = maxWidth
@@ -132,11 +131,8 @@ fun ScientificKeypad(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(
-                    start = KraftSpacing.Spacing4,
-                    end = KraftSpacing.Spacing4,
-                    bottom = bottomGap,
-                ),
+                // Match Basic: row spacers define left/right, the same gap defines the bottom.
+                .padding(bottom = gap),
         ) {
             for (i in 0..4) {
                 SciRow(

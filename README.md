@@ -95,6 +95,9 @@ control and one overflow menu for Tools, History and Settings; the readout occup
 it needs and the keypad takes the rest. Key shape is unchanged — rounded squares at
 `KraftRadius.Standard`, never circles.
 
+The adaptive app icon follows the same language: an orange squircle with a subtle key-disc and a
+white equals glyph.
+
 The widget uses the same language: system surface, hairline separator, a large idle readout
 and one orange **Open** action. It opens Kalc; it does not calculate on the home screen.
 

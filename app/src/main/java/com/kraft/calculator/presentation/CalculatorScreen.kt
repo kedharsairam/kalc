@@ -39,6 +39,7 @@ import com.kraft.calculator.domain.AngleMode
 import com.kraft.calculator.domain.CalculatorMode
 import com.kraft.calculator.domain.CalculatorState
 import com.kraft.calculator.ui.theme.DisplayFontSizes
+import com.kraft.calculator.ui.theme.DisplayZone
 import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KalcFontFamily
 import com.kraft.calculator.ui.theme.LocalThemeColors
@@ -48,8 +49,7 @@ import com.kraft.ui.tokens.KraftRadius
 import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftTypeScale
 
-private const val DISPLAY_WEIGHT = 0.32f
-private const val KEYPAD_WEIGHT = 0.68f
+
 
 /** Full screens push onto a navigation stack. History stays a transient sheet. */
 private enum class KalcRoute { CALCULATOR, TOOLS, SETTINGS }
@@ -217,7 +217,7 @@ private fun CalculatorHome(
                 angleMode = state.angleMode,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(DISPLAY_WEIGHT),
+                    .height(DisplayZone.height),
                 colors = colors,
                 snackbarHostState = snackbarHostState,
             )
@@ -226,7 +226,7 @@ private fun CalculatorHome(
             BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .weight(KEYPAD_WEIGHT),
+                    .weight(1f),
             ) {
                 val keypadHeight = maxHeight
                 CompositionLocalProvider(LocalHapticsEnabled provides settings.vibrationEnabled) {

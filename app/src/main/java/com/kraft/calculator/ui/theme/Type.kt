@@ -85,6 +85,15 @@ object DisplayWeight {
  */
 val HistoryRationale = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
+/**
+ * Fixed readout-zone height shared by Basic and Scientific. Scientific's DEG status line used to
+ * steal layout space, so a fixed height keeps the display identical in both modes. This is a
+ * component metric, not spacing, and sits on the 8px rhythm.
+ */
+object DisplayZone {
+    val height = 240.dp
+}
+
 /** Minimum height for the display column. Ensures the display area never collapses. */
 object DisplayMinHeight {
   val minHeight = 112.dp

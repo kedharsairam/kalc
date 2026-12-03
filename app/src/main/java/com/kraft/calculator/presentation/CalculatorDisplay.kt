@@ -15,7 +15,6 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,9 +55,9 @@ import java.util.Locale
  * The historical extra state parameters remain in the signature for caller compatibility;
  * they are intentionally not painted on the main calculator surface.
  */
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 @Suppress("UNUSED_PARAMETER")
+@OptIn(ExperimentalFoundationApi::class)
 fun CalculatorDisplay(
     expression: String,
     result: String,
@@ -137,22 +136,6 @@ fun CalculatorDisplay(
             // comfortably in the zone instead of being pushed against the keypad.
             verticalArrangement = Arrangement.Center,
         ) {
-            // The top of the readout zone carries real information instead of empty space:
-            // mode/angle/memory state on the left, the live expression or last calculation right.
-            DisplayInfoBand(
-                expression = expression,
-                history = history,
-                mode = mode,
-                angleMode = angleMode,
-                memory = memory,
-                isSingleNumber = isSingleNumber,
-                colors = colors,
-                availableWidth = availableWidth,
-                candidates = expressionCandidates,
-                onCopyExpression = { copyText(expression, "expression") },
-            )
-            Spacer(Modifier.height(KraftSpacing.Spacing8))
-
             if (error != null) {
                 // Error reads as ordinary primary text: destructive red stays reserved for history.
                 Text(
@@ -168,7 +151,32 @@ fun CalculatorDisplay(
                         .semantics { contentDescription = "Error $error" },
                 )
             } else {
-                // One right-aligned figure, fitted to the width and animated as it changes.
+                // The expression is the only context shown — no status, no history tape.
+                // It may wrap over several lines so a long calculation uses the vertical space.
+                if (expression.isNotEmpty() && !isSingleNumber) {
+                    val exprStyle = TextStyle(
+                        fontSize = DisplayFontSizes.expressionShort,
+                        fontWeight = DisplayWeight.expression,
+                        fontFamily = KalcFontFamily,
+                    )
+                    Text(
+                        text = expression,
+                        style = exprStyle,
+                        color = colors.textSecondary,
+                        textAlign = TextAlign.End,
+                        softWrap = true,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = KraftSpacing.Spacing8)
+                            .combinedClickable(
+                                onClick = {},
+                                onLongClick = { copyText(expression, "expression") },
+                            )
+                            .semantics { contentDescription = "Expression $expression" },
+                    )
+                }
                 val displayValue = if (isSingleNumber && expression.isNotEmpty()) expression else result
                 val largeScroll = rememberScrollState()
                 LaunchedEffect(displayValue) { largeScroll.scrollTo(largeScroll.maxValue) }
@@ -226,106 +234,6 @@ fun CalculatorDisplay(
                     }
                 }
             }
-        }
-    }
-}
-
-/**
- * The readout's information stack. There is no reason a tall display zone should hold two lines:
- * it carries a status row, a short tape of recent calculations, and the live expression before the
- * big result. Everything is right-aligned and quiet so the current figure stays dominant.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun DisplayInfoBand(
-    expression: String,
-    history: List<com.kraft.calculator.domain.CalculationEntry>,
-    mode: com.kraft.calculator.domain.CalculatorMode,
-    angleMode: com.kraft.calculator.domain.AngleMode,
-    memory: Double,
-    isSingleNumber: Boolean,
-    colors: ThemeColors,
-    availableWidth: androidx.compose.ui.unit.Dp,
-    candidates: List<androidx.compose.ui.unit.TextUnit>,
-    onCopyExpression: () -> Unit,
-) {
-    val status = buildList {
-        add(if (mode == com.kraft.calculator.domain.CalculatorMode.BASIC) "BASIC" else "SCIENTIFIC")
-        if (mode == com.kraft.calculator.domain.CalculatorMode.SCIENTIFIC) {
-            add(
-                when (angleMode) {
-                    com.kraft.calculator.domain.AngleMode.DEGREE -> "DEG"
-                    com.kraft.calculator.domain.AngleMode.RADIAN -> "RAD"
-                    com.kraft.calculator.domain.AngleMode.GRAD -> "GRAD"
-                }
-            )
-        }
-        if (memory != 0.0) add("M")
-    }.joinToString(" · ")
-
-    Column(
-        modifier = Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing8),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = status,
-                style = MaterialTheme.typography.labelMedium.copy(
-                    fontFamily = KalcFontFamily,
-                    letterSpacing = KraftTypeScale.LabelSpacing,
-                ),
-                color = colors.textTertiary,
-                modifier = Modifier.semantics { contentDescription = "Calculator status: $status" },
-            )
-            if (history.isEmpty() && expression.isEmpty()) {
-                Text(
-                    text = "Ready",
-                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = KalcFontFamily),
-                    color = colors.textTertiary,
-                )
-            }
-        }
-
-        // A short tape of the most recent saved calculations, newest first.
-        history.takeLast(3).asReversed().forEach { entry ->
-            Text(
-                text = "${formatWithGrouping(entry.expression)} = ${formatWithGrouping(entry.result)}",
-                style = MaterialTheme.typography.bodySmall.copy(
-                    fontFamily = KalcFontFamily,
-                    fontFeatureSettings = "tnum",
-                ),
-                color = colors.textTertiary,
-                textAlign = TextAlign.End,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics {
-                        contentDescription = "Previous calculation ${entry.expression} equals ${entry.result}"
-                    },
-            )
-        }
-
-        // The expression currently being built, fitted so long input never overflows.
-        if (expression.isNotEmpty() && !isSingleNumber) {
-            val detailStyle = TextStyle(fontSize = DisplayFontSizes.expressionShort, fontFamily = KalcFontFamily)
-            val detailSize = fittedFontSize(expression, detailStyle, candidates, availableWidth)
-            Text(
-                text = expression,
-                fontSize = detailSize,
-                color = colors.textSecondary,
-                textAlign = TextAlign.End,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .combinedClickable(onClick = {}, onLongClick = onCopyExpression)
-                    .semantics { contentDescription = "Expression $expression" },
-            )
         }
     }
 }

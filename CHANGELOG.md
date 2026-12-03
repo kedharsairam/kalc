@@ -2,80 +2,15 @@
 
 ## Unreleased
 
-- The readout is now a calculation tape: status, up to three recent calculations, the live
-  expression and the fitted result are stacked as one composition, so the display zone carries
-  information instead of two short lines in a tall empty area.
-- Scientific-notation results use a smaller size tier, keeping long values readable and
-  right-aligned rather than spanning the full width.
+- Presentation layer rebuilt from scratch: circular keys in Basic, rounded rectangles in Scientific;
+  monochrome/system appearance with one orange accent; bundled Inter typeface with tabular figures.
+- Header removed. Basic/Sci is an inline segmented control with a spring-sliding thumb and haptics.
+- Readout is fixed at 240dp in both modes; the display holds only the expression and result, with
+  scientific-notation values stepped down so long results stay right-aligned and readable.
+- Keypad edges are equal on all sides (6dp grid gap); the fixed display height keeps both modes
+  identical. Settings, History and Tools were rebuilt as full, Apple-style screens.
+- Added a first-party adaptive app icon: orange squircle, subtle key-disc, white equals glyph.
 
-
-- The display zone now carries information across its full height: mode/angle/memory state on the
-  left, and the live expression or last saved calculation on the right, above a height-fitted hero
-  readout. Idle shows a quiet Ready state instead of an empty band.
-
-
-- Scientific mode now uses rounded-rectangle keys: nine rows of dense function labels (S⇔D,
-  a b/c, ×10ˣ) are legible instead of being squeezed into circles. Basic mode keeps circular keys.
-
-
-- Removed the header surface entirely. Mode switching is now a compact inline segmented control in
-  the readout's top-left corner with a spring-sliding thumb, haptics and Reduce Motion support; the
-  menu sits as quiet typography in the top-right. The calculator is just display and keypad.
-
-
-- Redesigned the calculator header as one cohesive surface: an app mark and name on the left, the
-  Basic/Sci control and overflow menu grouped on the right, and a hairline separator against the
-  readout. The menu button now has spring press feedback and haptics.
-
-
-- Tools is now a full screen pushed onto the navigation stack, not a bottom sheet. Settings pushes
-  and pops on the same stack; only History remains a transient sheet.
-- Settings rebuilt with an app identity card, uppercase grouped sections, icon badges, disclosure
-  chevrons, a neutral switch, and dot-free value-pill sliders.
-- History gained Apple-style date grouping (Today / Yesterday / date) with section headers.
-- Tools rebuilt as a full screen with a large title and a neutral segmented control.
-
-
-- Full presentation-layer rewrite from scratch. Every screen was rebuilt against one shared design
-  contract (`KalcDesign`): circular calculator keys with spring press feedback and haptics, a large
-  readout with animated value changes, and iOS-style push/pop transitions into Settings.
-- History rebuilt as an Apple-style sheet: grouped inset cards, animated add/delete, swipe-to-delete,
-  long-press copy and a proper destructive confirmation.
-- Settings rebuilt with a large title, grouped cards, neutral switch/slider rows and press feedback.
-- Tools rebuilt with a neutral segmented control, grouped inset input cards and tabular readouts;
-  unit conversion, EMI and GST logic is unchanged.
-- Expression now sits at the top of the readout area and the result at the bottom, so the tall
-  portrait display is used rather than leaving one empty band.
-
-- Earlier in this cycle: corrected the key hierarchy to Apple's three tiers — graphite number keys
-  with white digits, light-gray utility keys with dark ink, orange operators with white glyphs — and
-  bundled Inter offline as the typeface. Key shape was later unlocked and is now circular.
-
-- Corrected the key hierarchy to Apple's three tiers: graphite number keys with white digits,
-  light-gray utility keys with dark ink, and orange operators/equals with **white** glyphs. This
-  replaces the earlier dark-ink-on-orange and uniform-gray choices, which were not first-party.
-- Bundled Inter as the app typeface (offline, no runtime download) and applied it across Material
-  typography, keypad, display and secondary readouts. The result now uses tabular figures instead
-  of a monospace face. Key shape is still unchanged.
-
-- Structural redesign of the calculator surface: removed the TopAppBar and its three-icon row;
-  Tools, History and Settings now live behind one overflow menu. The display zone was cut to the
-  readout it needs and the hero number grew to 72sp, while the keypad absorbs the rest of the
-  screen with tighter gaps and edge-to-edge keys. Key shape is unchanged.
-- Fixed light mode: number and secondary keys used the grouped background as their fill and were
-  invisible. They now use a dedicated neutral key surface distinct from the background in every
-  appearance.
-
-- Tools (unit converter, EMI, GST) now opens as a bottom sheet over the calculator instead of replacing the screen.
-
-- Apple-style pass: the app is now system-appearance driven with monochrome keys, one orange
-  primary accent and rounded-square keys. The in-app theme picker and custom palettes are gone.
-- Restyled the Glance launcher widget to match: system surface, hairline separator, large idle
-  readout and one orange Open action. Copy is honest — it opens the app, it does not calculate
-  on the home screen — and the layout is bounded for 180x110dp and 2x text.
-- Measured fit-to-width display ladder for value, expression and result; no raw sp in the ladder.
-- Screen-reader descriptions for display, ticker and status badges; Compose UI suite added for
-  calculation, Back navigation, destructive confirmation and long input.
 
 - Fixed silent plaintext history fallback: Keystore-owned IVs, fail-closed writes and legacy
   re-encryption; added instrumented crypto tests and backup-rule tests.

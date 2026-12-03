@@ -18,7 +18,7 @@ object KeypadSizing {
     private const val SCI_COLS = 5
     private const val SCI_GAP = 6
     private const val SCI_SECTION_GAP = 8
-    private const val SCI_BOTTOM_GAP = 4
+    private const val SCI_BOTTOM_GAP = 6
     private const val SCI_FUNCTION_ROWS = 5
     private const val SCI_NUMBER_ROWS = 4
 
