@@ -23,6 +23,8 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import com.kraft.calculator.ui.theme.CalculatorFontSizes
 import com.kraft.calculator.ui.theme.DarkOnAccent
+import com.kraft.calculator.ui.theme.OnGraphite
+import com.kraft.calculator.ui.theme.OnGraphiteSecondary
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.tokens.KraftRadius
@@ -65,42 +67,42 @@ fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeC
     return when (style) {
         CalculatorButtonStyle.NUMBER -> ButtonColors(
             background = colors.numberSurface,
-            foreground = colors.textPrimary,
+            foreground = OnGraphite,
         )
         CalculatorButtonStyle.OPERATOR -> ButtonColors(
             background = colors.accentOrange,
-            foreground = DarkOnAccent,
+            foreground = colors.onAccent,
         )
         CalculatorButtonStyle.UTILITY -> ButtonColors(
-            background = colors.surfaceTertiary,
-            foreground = colors.textPrimary,
+            background = colors.utilitySurface,
+            foreground = colors.onUtility,
         )
         CalculatorButtonStyle.EQUALS -> ButtonColors(
             background = colors.accentEquals,
-            foreground = DarkOnAccent,
+            foreground = colors.onAccent,
         )
         CalculatorButtonStyle.SCIENTIFIC -> ButtonColors(
             background = colors.numberSurface,
-            foreground = colors.textSecondary,
+            foreground = OnGraphiteSecondary,
         )
         CalculatorButtonStyle.MEMORY -> ButtonColors(
             background = colors.numberSurface,
-            foreground = colors.textSecondary,
+            foreground = OnGraphiteSecondary,
         )
         CalculatorButtonStyle.TOGGLE -> if (isActive) ButtonColors(
             background = colors.accentOrange,
-            foreground = DarkOnAccent,
+            foreground = colors.onAccent,
         ) else ButtonColors(
-            background = colors.surfaceTertiary,
-            foreground = colors.textSecondary,
+            background = colors.utilitySurface,
+            foreground = colors.onUtility,
         )
         CalculatorButtonStyle.ALPHA -> ButtonColors(
             background = colors.numberSurface,
-            foreground = colors.textSecondary,
+            foreground = OnGraphiteSecondary,
         )
         CalculatorButtonStyle.SHIFT_SCI -> ButtonColors(
             background = colors.numberSurface,
-            foreground = colors.textSecondary,
+            foreground = OnGraphiteSecondary,
         )
     }
 }

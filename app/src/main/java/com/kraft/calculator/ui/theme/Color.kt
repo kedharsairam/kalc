@@ -22,12 +22,19 @@ val SurfaceTertiaryLight = Color(0xFFE5E5EA)
 val SurfaceTertiaryDark = Color(0xFF3A3A3C)
 
 /**
- * Neutral key surface. Must differ from [BackgroundLight]/[BackgroundDark]: in light mode the
- * grouped background and the secondary surface are both #F2F2F7, which made number keys
- * invisible. White gives light-mode keys a real edge; dark keeps the raised graphite look.
+ * Apple Calculator's three key tiers. Number keys stay graphite in both appearances — Apple's
+ * calculator is graphite regardless of system light/dark — while utility keys are the light gray
+ * tier with dark ink. Operators are orange with *white* glyphs, as in Apple's Calculator.
  */
-val NumberSurfaceLight = Color(0xFFFFFFFF)
-val NumberSurfaceDark = Color(0xFF2C2C2E)
+val NumberKeySurface = Color(0xFF333333)
+val UtilitySurfaceLight = Color(0xFFD1D1D6)
+val UtilitySurfaceDark = Color(0xFFA5A5A5)
+val OnUtilityKey = Color(0xFF000000)
+/** White glyphs on orange — the first-party calculator's operator/equals treatment. */
+val OnAccent = Color(0xFFFFFFFF)
+/** Labels on the graphite tier: white for digits, soft white for secondary functions. */
+val OnGraphite = Color(0xFFFFFFFF)
+val OnGraphiteSecondary = Color(0xFFEBEBF5)
 
 // AMOLED grey variant retained for persisted AppTheme values; never selected by the UI.
 val BackgroundDarkGrey = Color(0xFF121212)
@@ -79,8 +86,12 @@ data class ThemeColors(
     val surface: Color,
     val surfaceSecondary: Color,
     val surfaceTertiary: Color,
-    /** Neutral key fill — deliberately distinct from the background in every appearance. */
+    /** Graphite number-key fill, identical in light and dark like Apple's Calculator. */
     val numberSurface: Color,
+    /** Light-gray utility tier; paired with [onUtility] for dark ink. */
+    val utilitySurface: Color,
+    val onUtility: Color,
+    val onAccent: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textTertiary: Color,
@@ -109,7 +120,10 @@ object KraftThemeColors {
         surface = SurfaceLight,
         surfaceSecondary = SurfaceSecondaryLight,
         surfaceTertiary = SurfaceTertiaryLight,
-        numberSurface = NumberSurfaceLight,
+        numberSurface = NumberKeySurface,
+        utilitySurface = UtilitySurfaceLight,
+        onUtility = OnUtilityKey,
+        onAccent = OnAccent,
         textPrimary = TextPrimaryLight,
         textSecondary = TextSecondaryLight,
         textTertiary = TextTertiaryLight,
@@ -130,7 +144,10 @@ object KraftThemeColors {
         surface = SurfaceDark,
         surfaceSecondary = SurfaceSecondaryDark,
         surfaceTertiary = SurfaceTertiaryDark,
-        numberSurface = NumberSurfaceDark,
+        numberSurface = NumberKeySurface,
+        utilitySurface = UtilitySurfaceDark,
+        onUtility = OnUtilityKey,
+        onAccent = OnAccent,
         textPrimary = TextPrimaryDark,
         textSecondary = TextSecondaryDark,
         textTertiary = TextTertiaryDark,
@@ -152,7 +169,10 @@ object KraftThemeColors {
         surface = SurfaceDarkGrey,
         surfaceSecondary = SurfaceSecondaryDarkGrey,
         surfaceTertiary = SurfaceTertiaryDarkGrey,
-        numberSurface = SurfaceSecondaryDarkGrey,
+        numberSurface = NumberKeySurface,
+        utilitySurface = UtilitySurfaceDark,
+        onUtility = OnUtilityKey,
+        onAccent = OnAccent,
         textPrimary = TextPrimaryDark,
         textSecondary = TextSecondaryDark,
         textTertiary = TextTertiaryDark,

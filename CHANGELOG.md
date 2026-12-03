@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- Corrected the key hierarchy to Apple's three tiers: graphite number keys with white digits,
+  light-gray utility keys with dark ink, and orange operators/equals with **white** glyphs. This
+  replaces the earlier dark-ink-on-orange and uniform-gray choices, which were not first-party.
+- Bundled Inter as the app typeface (offline, no runtime download) and applied it across Material
+  typography, keypad, display and secondary readouts. The result now uses tabular figures instead
+  of a monospace face. Key shape is still unchanged.
+
 - Structural redesign of the calculator surface: removed the TopAppBar and its three-icon row;
   Tools, History and Settings now live behind one overflow menu. The display zone was cut to the
   readout it needs and the hero number grew to 72sp, while the keypad absorbs the rest of the

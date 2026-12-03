@@ -2,27 +2,36 @@ package com.kraft.calculator.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
+import androidx.compose.ui.text.font.FontFamily
+import com.kraft.calculator.R
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.kraft.ui.tokens.KraftTypeScale
 import androidx.compose.ui.unit.dp
 
+/**
+ * Inter — an open, SF Pro-adjacent UI face. Bundled so the app keeps its typography offline and
+ * does not fall back to Roboto, which reads as stock Android rather than first-party.
+ */
+val KalcFontFamily = FontFamily(Font(R.font.inter))
+
 val KraftTypography = Typography(
-    displayLarge = TextStyle(fontSize = KraftTypeScale.LargeTitle, fontWeight = FontWeight.Normal),
-    displayMedium = TextStyle(fontSize = KraftTypeScale.Title1, fontWeight = FontWeight.Normal),
-    displaySmall = TextStyle(fontSize = KraftTypeScale.Title2, fontWeight = FontWeight.Normal),
-    headlineLarge = TextStyle(fontSize = KraftTypeScale.Title3, fontWeight = FontWeight.SemiBold),
-    headlineMedium = TextStyle(fontSize = KraftTypeScale.Headline, fontWeight = FontWeight.SemiBold),
-    headlineSmall = TextStyle(fontSize = KraftTypeScale.Headline, fontWeight = FontWeight.Normal),
-    titleLarge = TextStyle(fontSize = KraftTypeScale.Title3, fontWeight = FontWeight.SemiBold),
-    titleMedium = TextStyle(fontSize = KraftTypeScale.Callout, fontWeight = FontWeight.Medium),
-    titleSmall = TextStyle(fontSize = KraftTypeScale.Subheadline, fontWeight = FontWeight.Medium),
-    bodyLarge = TextStyle(fontSize = KraftTypeScale.Body, fontWeight = FontWeight.Normal),
-    bodyMedium = TextStyle(fontSize = KraftTypeScale.Subheadline, fontWeight = FontWeight.Normal),
-    bodySmall = TextStyle(fontSize = KraftTypeScale.Footnote, fontWeight = FontWeight.Normal),
-    labelLarge = TextStyle(fontSize = KraftTypeScale.Footnote, fontWeight = FontWeight.SemiBold),
-    labelMedium = TextStyle(fontSize = KraftTypeScale.Caption1, fontWeight = FontWeight.SemiBold),
-    labelSmall = TextStyle(fontSize = KraftTypeScale.Caption2, fontWeight = FontWeight.SemiBold),
+    displayLarge = TextStyle(fontSize = KraftTypeScale.LargeTitle, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    displayMedium = TextStyle(fontSize = KraftTypeScale.Title1, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    displaySmall = TextStyle(fontSize = KraftTypeScale.Title2, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    headlineLarge = TextStyle(fontSize = KraftTypeScale.Title3, fontWeight = FontWeight.SemiBold, fontFamily = KalcFontFamily),
+    headlineMedium = TextStyle(fontSize = KraftTypeScale.Headline, fontWeight = FontWeight.SemiBold, fontFamily = KalcFontFamily),
+    headlineSmall = TextStyle(fontSize = KraftTypeScale.Headline, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    titleLarge = TextStyle(fontSize = KraftTypeScale.Title3, fontWeight = FontWeight.SemiBold, fontFamily = KalcFontFamily),
+    titleMedium = TextStyle(fontSize = KraftTypeScale.Callout, fontWeight = FontWeight.Medium, fontFamily = KalcFontFamily),
+    titleSmall = TextStyle(fontSize = KraftTypeScale.Subheadline, fontWeight = FontWeight.Medium, fontFamily = KalcFontFamily),
+    bodyLarge = TextStyle(fontSize = KraftTypeScale.Body, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    bodyMedium = TextStyle(fontSize = KraftTypeScale.Subheadline, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    bodySmall = TextStyle(fontSize = KraftTypeScale.Footnote, fontWeight = FontWeight.Normal, fontFamily = KalcFontFamily),
+    labelLarge = TextStyle(fontSize = KraftTypeScale.Footnote, fontWeight = FontWeight.SemiBold, fontFamily = KalcFontFamily),
+    labelMedium = TextStyle(fontSize = KraftTypeScale.Caption1, fontWeight = FontWeight.SemiBold, fontFamily = KalcFontFamily),
+    labelSmall = TextStyle(fontSize = KraftTypeScale.Caption2, fontWeight = FontWeight.SemiBold, fontFamily = KalcFontFamily),
 )
 // ─── Display font sizes ──────────────────────────────────────────────────────
 // Calculator-display-specific type scale.

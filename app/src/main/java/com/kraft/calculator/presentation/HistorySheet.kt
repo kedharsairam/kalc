@@ -213,7 +213,7 @@ private fun HistoryTile(
                 text = "= ${formatHistoryResult(entry.result)}",
                 fontSize = DisplayFontSizes.historyResult,
                 fontWeight = FontWeight.Bold,
-                fontFamily = FontFamily.Monospace,
+                fontFamily = com.kraft.calculator.ui.theme.KalcFontFamily,
                 color = colors.textPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

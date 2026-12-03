@@ -19,12 +19,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.kraft.calculator.ui.theme.DisplayFontSizes
+import com.kraft.calculator.ui.theme.KalcFontFamily
 import com.kraft.calculator.ui.theme.DisplayMinHeight
 import com.kraft.calculator.ui.theme.DisplayWeight
 import com.kraft.calculator.ui.theme.KraftThemeColors
@@ -158,12 +158,11 @@ fun CalculatorDisplay(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val formatted = remember(displayValue) { formatWithGrouping(displayValue) }
-                    val style = TextStyle(fontSize = DisplayFontSizes.heroResult, fontWeight = DisplayWeight.hero)
+                    val style = TextStyle(fontSize = DisplayFontSizes.heroResult, fontWeight = DisplayWeight.hero, fontFamily = KalcFontFamily, fontFeatureSettings = "tnum")
                     val fitted = fittedFontSize(formatted, style, heroCandidates, availableWidth)
                     Text(
                         text = formatted,
-                        fontSize = fitted,
-                        fontWeight = DisplayWeight.hero,
+                        style = style.copy(fontSize = fitted),
                         color = colors.textPrimary,
                         textAlign = TextAlign.End,
                         maxLines = 2,
@@ -207,14 +206,13 @@ fun CalculatorDisplay(
                 val resultStyle = TextStyle(
                     fontSize = DisplayFontSizes.heroResult,
                     fontWeight = DisplayWeight.hero,
-                    fontFamily = FontFamily.Monospace,
+                    fontFamily = KalcFontFamily,
+                    fontFeatureSettings = "tnum",
                 )
                 val resultSize = fittedFontSize(resultText, resultStyle, heroCandidates, availableWidth)
                 Text(
                     text = resultText,
-                    fontSize = resultSize,
-                    fontWeight = DisplayWeight.hero,
-                    fontFamily = FontFamily.Monospace,
+                    style = resultStyle.copy(fontSize = resultSize),
                     color = colors.textPrimary,
                     textAlign = TextAlign.End,
                     maxLines = 2,

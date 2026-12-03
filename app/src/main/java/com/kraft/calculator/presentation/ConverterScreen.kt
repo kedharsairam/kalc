@@ -189,7 +189,7 @@ private fun UnitsTab(colors: ThemeColors) {
                     },
                     fontSize = DisplayFontSizes.resultReadout,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontFamily = com.kraft.calculator.ui.theme.KalcFontFamily,
                     color = colors.textPrimary,
                 )
             }
@@ -271,7 +271,7 @@ private fun EmiTab(colors: ThemeColors) {
                     text = if (emiResult == null) "—" else "₹${"%,.2f".format(emiResult.emi)}",
                     fontSize = DisplayFontSizes.resultReadout,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontFamily = com.kraft.calculator.ui.theme.KalcFontFamily,
                     color = colors.textPrimary,
                 )
                 if (emiResult != null) {
@@ -347,7 +347,7 @@ private fun GstTab(colors: ThemeColors) {
                     else "₹${"%,.2f".format(if (gstForward) gstResult.gross else gstResult.net)}",
                     fontSize = DisplayFontSizes.resultReadout,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                    fontFamily = com.kraft.calculator.ui.theme.KalcFontFamily,
                     color = colors.textPrimary,
                 )
                 if (gstResult != null) {
