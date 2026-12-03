@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+- The readout is now a calculation tape: status, up to three recent calculations, the live
+  expression and the fitted result are stacked as one composition, so the display zone carries
+  information instead of two short lines in a tall empty area.
+- Scientific-notation results use a smaller size tier, keeping long values readable and
+  right-aligned rather than spanning the full width.
+
+
 - The display zone now carries information across its full height: mode/angle/memory state on the
   left, and the live expression or last saved calculation on the right, above a height-fitted hero
   readout. Idle shows a quiet Ready state instead of an empty band.

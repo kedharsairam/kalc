@@ -25,8 +25,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -107,15 +105,11 @@ fun CalculatorDisplay(
             ),
     ) {
         val availableWidth = maxWidth
-        // The hero scales with the height it is given, so the readout occupies the display zone
-        // instead of being a fixed size floating in empty space. Width still wins: long values
-        // step down through the ladder rather than overflowing.
-        val density = LocalDensity.current
-        val heightHero = with(density) {
-            (maxHeight.toPx() * 0.62f / (fontScale * this.density)).sp
-        }
+        // A fixed ceiling keeps long results legible instead of letting them grow to fill the
+        // zone and crowd the keypad. The band and figure are centered together in the zone, so
+        // the space stays balanced whether the value is short or long.
         val heroCandidates = listOf(
-            heightHero, DisplayFontSizes.heroResult, DisplayFontSizes.heroStep88,
+            DisplayFontSizes.heroResult, DisplayFontSizes.heroStep88,
             DisplayFontSizes.heroStep60, DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
             KraftTypeScale.LargeTitle, KraftTypeScale.Title1, DisplayFontSizes.expressionShort,
         )
@@ -139,7 +133,9 @@ fun CalculatorDisplay(
 
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
+            // The band and figure form one block, centered so long and short values both sit
+            // comfortably in the zone instead of being pushed against the keypad.
+            verticalArrangement = Arrangement.Center,
         ) {
             // The top of the readout zone carries real information instead of empty space:
             // mode/angle/memory state on the left, the live expression or last calculation right.
@@ -155,6 +151,7 @@ fun CalculatorDisplay(
                 candidates = expressionCandidates,
                 onCopyExpression = { copyText(expression, "expression") },
             )
+            Spacer(Modifier.height(KraftSpacing.Spacing8))
 
             if (error != null) {
                 // Error reads as ordinary primary text: destructive red stays reserved for history.
@@ -193,7 +190,18 @@ fun CalculatorDisplay(
                         fontFamily = KalcFontFamily,
                         fontFeatureSettings = "tnum",
                     )
-                    val fitted = fittedFontSize(formatted, style, heroCandidates, availableWidth)
+                    // Scientific notation is dense; cap it a few tiers down so a long result
+                    // reads as a fitted value instead of a wall of text across the whole screen.
+                    val valueCandidates = if (formatted.contains('e', ignoreCase = true)) {
+                        listOf(
+                            DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
+                            KraftTypeScale.LargeTitle, KraftTypeScale.Title1,
+                            DisplayFontSizes.expressionShort,
+                        )
+                    } else {
+                        heroCandidates
+                    }
+                    val fitted = fittedFontSize(formatted, style, valueCandidates, availableWidth)
                     AnimatedContent(
                         targetState = formatted,
                         transitionSpec = {
@@ -223,9 +231,9 @@ fun CalculatorDisplay(
 }
 
 /**
- * The upper band of the readout. It is always populated: calculator state on the left, and either
- * the expression being built or the most recent saved calculation on the right. This is what makes
- * the display zone carry information instead of sitting empty above a lone number.
+ * The readout's information stack. There is no reason a tall display zone should hold two lines:
+ * it carries a status row, a short tape of recent calculations, and the live expression before the
+ * big result. Everything is right-aligned and quiet so the current figure stays dominant.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -242,9 +250,7 @@ private fun DisplayInfoBand(
     onCopyExpression: () -> Unit,
 ) {
     val status = buildList {
-        add(
-            if (mode == com.kraft.calculator.domain.CalculatorMode.BASIC) "BASIC" else "SCIENTIFIC"
-        )
+        add(if (mode == com.kraft.calculator.domain.CalculatorMode.BASIC) "BASIC" else "SCIENTIFIC")
         if (mode == com.kraft.calculator.domain.CalculatorMode.SCIENTIFIC) {
             add(
                 when (angleMode) {
@@ -257,43 +263,70 @@ private fun DisplayInfoBand(
         if (memory != 0.0) add("M")
     }.joinToString(" · ")
 
-    Row(
+    Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
+        verticalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing8),
     ) {
-        Text(
-            text = status,
-            style = MaterialTheme.typography.labelMedium.copy(
-                fontFamily = KalcFontFamily,
-                letterSpacing = KraftTypeScale.LabelSpacing,
-            ),
-            color = colors.textTertiary,
-            modifier = Modifier.semantics { contentDescription = "Calculator status: $status" },
-        )
-
-        val detail = when {
-            expression.isNotEmpty() && !isSingleNumber -> expression
-            history.isNotEmpty() -> {
-                val last = history.first()
-                "${formatWithGrouping(last.expression)} = ${formatWithGrouping(last.result)}"
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = status,
+                style = MaterialTheme.typography.labelMedium.copy(
+                    fontFamily = KalcFontFamily,
+                    letterSpacing = KraftTypeScale.LabelSpacing,
+                ),
+                color = colors.textTertiary,
+                modifier = Modifier.semantics { contentDescription = "Calculator status: $status" },
+            )
+            if (history.isEmpty() && expression.isEmpty()) {
+                Text(
+                    text = "Ready",
+                    style = MaterialTheme.typography.labelMedium.copy(fontFamily = KalcFontFamily),
+                    color = colors.textTertiary,
+                )
             }
-            else -> "Ready"
         }
-        val detailStyle = TextStyle(fontSize = DisplayFontSizes.expressionShort, fontFamily = KalcFontFamily)
-        val detailSize = fittedFontSize(detail, detailStyle, candidates, availableWidth * 0.6f)
-        Text(
-            text = detail,
-            fontSize = detailSize,
-            color = colors.textSecondary,
-            textAlign = TextAlign.End,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier
-                .padding(start = KraftSpacing.Spacing8)
-                .combinedClickable(onClick = {}, onLongClick = onCopyExpression)
-                .semantics { contentDescription = "Display detail: $detail" },
-        )
+
+        // A short tape of the most recent saved calculations, newest first.
+        history.takeLast(3).asReversed().forEach { entry ->
+            Text(
+                text = "${formatWithGrouping(entry.expression)} = ${formatWithGrouping(entry.result)}",
+                style = MaterialTheme.typography.bodySmall.copy(
+                    fontFamily = KalcFontFamily,
+                    fontFeatureSettings = "tnum",
+                ),
+                color = colors.textTertiary,
+                textAlign = TextAlign.End,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics {
+                        contentDescription = "Previous calculation ${entry.expression} equals ${entry.result}"
+                    },
+            )
+        }
+
+        // The expression currently being built, fitted so long input never overflows.
+        if (expression.isNotEmpty() && !isSingleNumber) {
+            val detailStyle = TextStyle(fontSize = DisplayFontSizes.expressionShort, fontFamily = KalcFontFamily)
+            val detailSize = fittedFontSize(expression, detailStyle, candidates, availableWidth)
+            Text(
+                text = expression,
+                fontSize = detailSize,
+                color = colors.textSecondary,
+                textAlign = TextAlign.End,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .combinedClickable(onClick = {}, onLongClick = onCopyExpression)
+                    .semantics { contentDescription = "Expression $expression" },
+            )
+        }
     }
 }
 
