@@ -13,7 +13,6 @@ import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.background
-import androidx.glance.color.DayNightColorProvider
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Box
 import androidx.glance.layout.Column
@@ -31,7 +30,6 @@ import androidx.glance.text.TextAlign
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.kraft.calculator.MainActivity
-import com.kraft.ui.tokens.KraftColors
 import com.kraft.calculator.ui.theme.WidgetOrangeDay
 import com.kraft.calculator.ui.theme.WidgetOnOrange
 import com.kraft.ui.tokens.KraftRadius
@@ -44,10 +42,7 @@ import com.kraft.ui.tokens.KraftTypeScale
  * driven — surfaces, text and the hairline come from GlanceTheme, which follows light/dark.
  * Only the single action carries colour, the same orange accent the app uses for its keys.
  */
-private val WidgetOrange = DayNightColorProvider(
-    day = WidgetOrangeDay,
-    night = KraftColors.AuroraOrange,
-)
+private val WidgetOrange = ColorProvider(WidgetOrangeDay)
 
 
 class KalcWidget : GlanceAppWidget() {
