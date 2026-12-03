@@ -1,9 +1,7 @@
 package com.kraft.calculator.presentation
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -110,16 +108,9 @@ fun SettingsScreen(
     val reduceMotion = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
 
-    AnimatedContent(
-        targetState = Unit,
-        transitionSpec = {
-            KalcDesign.pushEnter(reduceMotion) togetherWith KalcDesign.pushExit(reduceMotion)
-        },
-        modifier = modifier,
-        label = "settings screen",
-    ) { _ ->
-        Column(
-            modifier = Modifier
+    // Navigation push/pop is owned by CalculatorScreen's AnimatedContent; no nested wrapper here.
+    Column(
+        modifier = Modifier
                 .fillMaxSize()
                 .background(colors.background)
                 .windowInsetsPadding(WindowInsets.statusBars)
@@ -212,7 +203,6 @@ fun SettingsScreen(
                 }
             }
         }
-    }
 }
 
 /** Plays a group entrance once; it is a fade only when Reduce Motion is on. */
