@@ -35,11 +35,12 @@ val KraftTypography = Typography(
 )
 // ─── Display font sizes ──────────────────────────────────────────────────────
 // Calculator-display-specific type scale.
-// The hero result (57sp) is intentionally larger than the standard KraftTypography
-// scale — it is the primary read-out element, not body text.
+// The hero result is intentionally larger than the standard KraftTypography scale — it is the
+// primary read-out element and must occupy the display zone, not sit as small text in a void.
 // Expression sizes are adaptive: shorter expressions render larger for visual weight.
 object DisplayFontSizes {
-    val heroResult = 72.sp
+    val heroResult = 104.sp
+    val heroStep88 = 88.sp
     val heroStep60 = 60.sp
     val heroStep48 = 48.sp
     val heroStep40 = 40.sp

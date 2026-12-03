@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+- The display zone now carries information across its full height: mode/angle/memory state on the
+  left, and the live expression or last saved calculation on the right, above a height-fitted hero
+  readout. Idle shows a quiet Ready state instead of an empty band.
+
+
 - Scientific mode now uses rounded-rectangle keys: nine rows of dense function labels (S⇔D,
   a b/c, ×10ˣ) are legible instead of being squeezed into circles. Basic mode keeps circular keys.
 

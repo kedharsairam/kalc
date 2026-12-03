@@ -15,6 +15,7 @@ import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,6 +25,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -97,16 +100,23 @@ fun CalculatorDisplay(
             .fillMaxWidth()
             .defaultMinSize(minHeight = DisplayMinHeight.minHeight)
             .padding(
-                start = KraftSpacing.Spacing20,
+                start = KraftSpacing.Spacing16,
                 end = KraftSpacing.Spacing16,
                 top = KraftSpacing.Spacing8,
                 bottom = KraftSpacing.Spacing8,
             ),
     ) {
         val availableWidth = maxWidth
+        // The hero scales with the height it is given, so the readout occupies the display zone
+        // instead of being a fixed size floating in empty space. Width still wins: long values
+        // step down through the ladder rather than overflowing.
+        val density = LocalDensity.current
+        val heightHero = with(density) {
+            (maxHeight.toPx() * 0.62f / (fontScale * this.density)).sp
+        }
         val heroCandidates = listOf(
-            DisplayFontSizes.heroResult, DisplayFontSizes.heroStep60,
-            DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
+            heightHero, DisplayFontSizes.heroResult, DisplayFontSizes.heroStep88,
+            DisplayFontSizes.heroStep60, DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
             KraftTypeScale.LargeTitle, KraftTypeScale.Title1, DisplayFontSizes.expressionShort,
         )
         val expressionCandidates = listOf(
@@ -115,14 +125,7 @@ fun CalculatorDisplay(
             KraftTypeScale.Caption1,
         )
 
-        Column(
-            modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // Expression sits at the top of the readout area, the current value at the bottom.
-            // That distributes the tall portrait display instead of leaving one large void.
-
-            val isSingleNumber = remember(expression, result) {
+        val isSingleNumber = remember(expression, result) {
                 if (expression.isEmpty()) true
                 else {
                     val cleanExpr = expression.replace(",", "").replace("−", "-")
@@ -134,8 +137,26 @@ fun CalculatorDisplay(
                 }
             }
 
+        Column(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
+            // The top of the readout zone carries real information instead of empty space:
+            // mode/angle/memory state on the left, the live expression or last calculation right.
+            DisplayInfoBand(
+                expression = expression,
+                history = history,
+                mode = mode,
+                angleMode = angleMode,
+                memory = memory,
+                isSingleNumber = isSingleNumber,
+                colors = colors,
+                availableWidth = availableWidth,
+                candidates = expressionCandidates,
+                onCopyExpression = { copyText(expression, "expression") },
+            )
+
             if (error != null) {
-                Spacer(Modifier)
                 // Error reads as ordinary primary text: destructive red stays reserved for history.
                 Text(
                     text = error,
@@ -149,14 +170,11 @@ fun CalculatorDisplay(
                         .fillMaxWidth()
                         .semantics { contentDescription = "Error $error" },
                 )
-            } else if (isSingleNumber) {
-                Spacer(Modifier)
-                // Typing/empty: one large right-aligned value, scrollable and copyable.
-                val displayValue = if (expression.isNotEmpty()) expression else result
+            } else {
+                // One right-aligned figure, fitted to the width and animated as it changes.
+                val displayValue = if (isSingleNumber && expression.isNotEmpty()) expression else result
                 val largeScroll = rememberScrollState()
-                LaunchedEffect(displayValue) {
-                    largeScroll.scrollTo(largeScroll.maxValue)
-                }
+                LaunchedEffect(displayValue) { largeScroll.scrollTo(largeScroll.maxValue) }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -169,7 +187,12 @@ fun CalculatorDisplay(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     val formatted = remember(displayValue) { formatWithGrouping(displayValue) }
-                    val style = TextStyle(fontSize = DisplayFontSizes.heroResult, fontWeight = DisplayWeight.hero, fontFamily = KalcFontFamily, fontFeatureSettings = "tnum")
+                    val style = TextStyle(
+                        fontSize = DisplayFontSizes.heroResult,
+                        fontWeight = DisplayWeight.hero,
+                        fontFamily = KalcFontFamily,
+                        fontFeatureSettings = "tnum",
+                    )
                     val fitted = fittedFontSize(formatted, style, heroCandidates, availableWidth)
                     AnimatedContent(
                         targetState = formatted,
@@ -180,76 +203,97 @@ fun CalculatorDisplay(
                         },
                         label = "valueChange",
                     ) { shown ->
-                    Text(
-                        text = shown,
-                        style = style.copy(fontSize = fitted),
-                        color = colors.textPrimary,
-                        textAlign = TextAlign.End,
-                        maxLines = 2,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { contentDescription = "Value $formatted" },
-                    )
+                        Text(
+                            text = shown,
+                            style = style.copy(fontSize = fitted),
+                            color = colors.textPrimary,
+                            textAlign = TextAlign.End,
+                            maxLines = 2,
+                            softWrap = false,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.semantics {
+                                contentDescription = "Value $formatted. Result $result"
+                            },
+                        )
                     }
                 }
-            } else {
-                // Full expression: small muted line and the hero result beneath it.
-                val heroScroll = rememberScrollState()
-                LaunchedEffect(expression) {
-                    heroScroll.scrollTo(heroScroll.maxValue)
-                }
-                val exprStyle = TextStyle(fontSize = DisplayFontSizes.expressionShort, fontWeight = DisplayWeight.expression)
-                val exprSize = fittedFontSize(expression, exprStyle, expressionCandidates, availableWidth)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(heroScroll)
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = { if (expression.isNotEmpty()) copyText(expression, "expression") },
-                        ),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = expression,
-                        fontSize = exprSize,
-                        fontWeight = DisplayWeight.expression,
-                        color = colors.textSecondary,
-                        textAlign = TextAlign.End,
-                        maxLines = 2,
-                        softWrap = false,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.semantics { contentDescription = "Expression $expression" },
-                    )
-                }
-                val resultText = remember(result) { formatWithGrouping(result) }
-                val resultStyle = TextStyle(
-                    fontSize = DisplayFontSizes.heroResult,
-                    fontWeight = DisplayWeight.hero,
-                    fontFamily = KalcFontFamily,
-                    fontFeatureSettings = "tnum",
-                )
-                val resultSize = fittedFontSize(resultText, resultStyle, heroCandidates, availableWidth)
-                Text(
-                    text = resultText,
-                    style = resultStyle.copy(fontSize = resultSize),
-                    color = colors.textPrimary,
-                    textAlign = TextAlign.End,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .horizontalScroll(rememberScrollState())
-                        .padding(top = KraftSpacing.Spacing6)
-                        .semantics { contentDescription = "Result $resultText" }
-                        .combinedClickable(
-                            onClick = {},
-                            onLongClick = { copyText(result, "result") },
-                        ),
-                )
             }
         }
+    }
+}
+
+/**
+ * The upper band of the readout. It is always populated: calculator state on the left, and either
+ * the expression being built or the most recent saved calculation on the right. This is what makes
+ * the display zone carry information instead of sitting empty above a lone number.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun DisplayInfoBand(
+    expression: String,
+    history: List<com.kraft.calculator.domain.CalculationEntry>,
+    mode: com.kraft.calculator.domain.CalculatorMode,
+    angleMode: com.kraft.calculator.domain.AngleMode,
+    memory: Double,
+    isSingleNumber: Boolean,
+    colors: ThemeColors,
+    availableWidth: androidx.compose.ui.unit.Dp,
+    candidates: List<androidx.compose.ui.unit.TextUnit>,
+    onCopyExpression: () -> Unit,
+) {
+    val status = buildList {
+        add(
+            if (mode == com.kraft.calculator.domain.CalculatorMode.BASIC) "BASIC" else "SCIENTIFIC"
+        )
+        if (mode == com.kraft.calculator.domain.CalculatorMode.SCIENTIFIC) {
+            add(
+                when (angleMode) {
+                    com.kraft.calculator.domain.AngleMode.DEGREE -> "DEG"
+                    com.kraft.calculator.domain.AngleMode.RADIAN -> "RAD"
+                    com.kraft.calculator.domain.AngleMode.GRAD -> "GRAD"
+                }
+            )
+        }
+        if (memory != 0.0) add("M")
+    }.joinToString(" · ")
+
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = status,
+            style = MaterialTheme.typography.labelMedium.copy(
+                fontFamily = KalcFontFamily,
+                letterSpacing = KraftTypeScale.LabelSpacing,
+            ),
+            color = colors.textTertiary,
+            modifier = Modifier.semantics { contentDescription = "Calculator status: $status" },
+        )
+
+        val detail = when {
+            expression.isNotEmpty() && !isSingleNumber -> expression
+            history.isNotEmpty() -> {
+                val last = history.first()
+                "${formatWithGrouping(last.expression)} = ${formatWithGrouping(last.result)}"
+            }
+            else -> "Ready"
+        }
+        val detailStyle = TextStyle(fontSize = DisplayFontSizes.expressionShort, fontFamily = KalcFontFamily)
+        val detailSize = fittedFontSize(detail, detailStyle, candidates, availableWidth * 0.6f)
+        Text(
+            text = detail,
+            fontSize = detailSize,
+            color = colors.textSecondary,
+            textAlign = TextAlign.End,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .padding(start = KraftSpacing.Spacing8)
+                .combinedClickable(onClick = {}, onLongClick = onCopyExpression)
+                .semantics { contentDescription = "Display detail: $detail" },
+        )
     }
 }
 
