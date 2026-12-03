@@ -119,9 +119,9 @@ fun ScientificKeypad(
     modifier: Modifier = Modifier,
     colors: ThemeColors = if (isSystemInDarkTheme()) KraftThemeColors.dark else KraftThemeColors.light,
 ) {
-    val gap = KraftSpacing.Spacing6
-    val sectionGap = KraftSpacing.Spacing12
-    val bottomGap = KraftSpacing.Spacing8
+    val gap = KeypadSizing.GridGap
+    val sectionGap = KraftSpacing.Spacing8
+    val bottomGap = KraftSpacing.Spacing4
     val cols = 5
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
@@ -139,7 +139,11 @@ fun ScientificKeypad(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = gap, end = gap, bottom = bottomGap),
+                .padding(
+                    start = KraftSpacing.Spacing4,
+                    end = KraftSpacing.Spacing4,
+                    bottom = bottomGap,
+                ),
         ) {
             for (i in 0..4) {
                 SciRow(

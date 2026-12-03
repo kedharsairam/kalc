@@ -96,7 +96,8 @@ fun CalculatorDisplay(
     ) {
         val availableWidth = maxWidth
         val heroCandidates = listOf(
-            DisplayFontSizes.heroResult, DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
+            DisplayFontSizes.heroResult, DisplayFontSizes.heroStep60,
+            DisplayFontSizes.heroStep48, DisplayFontSizes.heroStep40,
             KraftTypeScale.LargeTitle, KraftTypeScale.Title1, DisplayFontSizes.expressionShort,
         )
         val expressionCandidates = listOf(

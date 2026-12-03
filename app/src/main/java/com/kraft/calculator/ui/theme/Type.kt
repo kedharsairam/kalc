@@ -30,7 +30,8 @@ val KraftTypography = Typography(
 // scale — it is the primary read-out element, not body text.
 // Expression sizes are adaptive: shorter expressions render larger for visual weight.
 object DisplayFontSizes {
-    val heroResult = 57.sp
+    val heroResult = 72.sp
+    val heroStep60 = 60.sp
     val heroStep48 = 48.sp
     val heroStep40 = 40.sp
     val expressionShort = 24.sp
@@ -76,7 +77,7 @@ val HistoryRationale = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
 /** Minimum height for the display column. Ensures the display area never collapses. */
 object DisplayMinHeight {
-  val minHeight = 96.dp
+  val minHeight = 112.dp
 }
 
 /**

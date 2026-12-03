@@ -3,10 +3,14 @@ package com.kraft.calculator.presentation
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.*
@@ -15,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -26,6 +31,9 @@ import com.kraft.calculator.ui.theme.LocalThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.tokens.KraftRadius
 import com.kraft.ui.tokens.KraftSpacing
+
+private const val DISPLAY_WEIGHT = 0.20f
+private const val KEYPAD_WEIGHT = 0.80f
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,12 +47,14 @@ fun CalculatorScreen(
     val activeColors: ThemeColors = colors ?: LocalThemeColors.current
     var showSettings by remember { mutableStateOf(false) }
     var showConverter by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showHistory by remember { mutableStateOf(false) }
+    var showMenu by remember { mutableStateOf(false) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
 
-    BackHandler(enabled = showSettings || showConverter || showHistory) {
+    BackHandler(enabled = showSettings || showConverter || showHistory || showMenu) {
         when {
+            showMenu -> showMenu = false
             showSettings -> showSettings = false
             showConverter -> showConverter = false
             showHistory -> showHistory = false
@@ -60,169 +70,126 @@ fun CalculatorScreen(
         return
     }
 
-    if (showConverter) {
-        ModalBottomSheet(
-            onDismissRequest = { showConverter = false },
-            sheetState = sheetState,
-            containerColor = activeColors.surface,
-            shape = RoundedCornerShape(topStart = KraftRadius.Modal, topEnd = KraftRadius.Modal),
-        ) {
-            ConverterScreen(
-                onBack = { showConverter = false },
-                colors = activeColors,
-                embedded = true,
-            )
-        }
-    }
-
-    if (showHistory) {
-        ModalBottomSheet(
-            onDismissRequest = { showHistory = false },
-            sheetState = sheetState,
-            containerColor = activeColors.background,
-            shape = RoundedCornerShape(topStart = KraftRadius.Modal, topEnd = KraftRadius.Modal),
-            dragHandle = {
-                Box(
-                    modifier = Modifier
-                        .padding(top = KraftSpacing.Spacing8, bottom = KraftSpacing.Spacing4)
-                        .width(KraftSpacing.DragHandleWidth)
-                        .height(KraftSpacing.Spacing6)
-                        .background(
-                            color = activeColors.textTertiary.copy(alpha = 0.35f),
-                            shape = RoundedCornerShape(KraftRadius.Pill),
-                        ),
-                )
-            },
-        ) {
-            HistorySheet(
-                history = state.history,
-                onClearAll = { viewModel.clearHistory() },
-                onDeleteEntry = { viewModel.deleteHistoryEntry(it) },
-                onSelectEntry = { entry ->
-                    viewModel.loadExpression(entry.expression)
-                    showHistory = false
-                },
-                colors = activeColors,
-            )
-        }
-    }
-
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Box(
-                        modifier = Modifier.fillMaxWidth(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        ModeSegmentedControl(
-                            currentMode = state.mode,
-                            onModeChange = { viewModel.onButtonPressed("MODE") },
-                            colors = activeColors,
-                        )
-                    }
-                },
-                actions = {
-                    IconButton(onClick = { showConverter = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.SwapHoriz,
-                            contentDescription = "Tools",
-                            tint = activeColors.textSecondary,
-                        )
-                    }
-                    IconButton(onClick = { showSettings = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.Settings,
-                            contentDescription = "Settings",
-                            tint = activeColors.textSecondary,
-                        )
-                    }
-                    IconButton(onClick = { showHistory = true }) {
-                        Icon(
-                            imageVector = Icons.Outlined.History,
-                            contentDescription = "History",
-                            tint = activeColors.textSecondary,
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = activeColors.background,
-                    titleContentColor = activeColors.textPrimary,
-                    actionIconContentColor = activeColors.textSecondary,
-                ),
-            )
-        },
-        containerColor = activeColors.background,
-        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
-        modifier = modifier,
-    ) { padding ->
-        BoxWithConstraints(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding),
-        ) {
-            // Both modes use the natural keypad height; the display absorbs the remaining space.
-            val keypadHeight = KeypadSizing.scientificTotalHeight(maxWidth)
-            Column(Modifier.fillMaxSize()) {
-                // Scientific state stays visible, but as one quiet line only in Sci mode.
-                if (state.mode == CalculatorMode.SCIENTIFIC) {
-                    val status = buildList {
-                        add(
-                            when (state.angleMode) {
-                                AngleMode.DEGREE -> "DEG"
-                                AngleMode.RADIAN -> "RAD"
-                                AngleMode.GRAD -> "GRAD"
-                            }
-                        )
-                        if (state.isSecondMode) add("SHIFT")
-                        if (state.isAlphaMode) add("ALPHA")
-                        if (state.isHypMode) add("HYP")
-                        if (state.isEngMode) add("ENG")
-                        if (state.isSDMode) add("SD")
-                        if (state.isDCMode) add("d/c")
-                        if (state.memory != 0.0) add("M")
-                    }
-                    Text(
-                        text = status.joinToString(" · "),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontSize = DisplayFontSizes.status,
-                        color = activeColors.textTertiary,
-                        textAlign = TextAlign.End,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(
-                                horizontal = KraftSpacing.Spacing20,
-                                vertical = KraftSpacing.Spacing4,
-                            )
-                            .semantics {
-                                contentDescription = "Calculator status: ${status.joinToString(", ")}"
-                            },
-                    )
-                }
-
-                CalculatorDisplay(
-                    expression = state.expression,
-                    result = state.result,
-                    error = state.error,
-                    mode = state.mode,
-                    history = state.history,
-                    lastResult = state.lastResult,
-                    variables = state.variables,
-                    isSecondMode = state.isSecondMode,
-                    isAlphaMode = state.isAlphaMode,
-                    isHypMode = state.isHypMode,
-                    isEngMode = state.isEngMode,
-                    isSDMode = state.isSDMode,
-                    isDCMode = state.isDCMode,
-                    memory = state.memory,
-                    angleMode = state.angleMode,
-                    modifier = Modifier.weight(1f),
+    Box(
+        modifier = modifier
+            .fillMaxSize()
+            .background(activeColors.background)
+            .windowInsetsPadding(WindowInsets.statusBars),
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            // No app-bar chrome. A single quiet row holds the mode control and one overflow
+            // menu; Tools, History and Settings are reachable without crowding the surface.
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(KraftSpacing.Spacing56)
+                    .padding(horizontal = KraftSpacing.Spacing16),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                ModeSegmentedControl(
+                    currentMode = state.mode,
+                    onModeChange = { viewModel.onButtonPressed("MODE") },
                     colors = activeColors,
-                    snackbarHostState = snackbarHostState,
                 )
+                Box {
+                    IconButton(onClick = { showMenu = true }) {
+                        Icon(
+                            imageVector = Icons.Outlined.MoreVert,
+                            contentDescription = "More options",
+                            tint = activeColors.textSecondary,
+                        )
+                    }
+                    DropdownMenu(
+                        expanded = showMenu,
+                        onDismissRequest = { showMenu = false },
+                        containerColor = activeColors.surface,
+                    ) {
+                        MenuAction("Tools", Icons.Outlined.SwapHoriz, activeColors) {
+                            showMenu = false
+                            showConverter = true
+                        }
+                        MenuAction("History", Icons.Outlined.History, activeColors) {
+                            showMenu = false
+                            showHistory = true
+                        }
+                        MenuAction("Settings", Icons.Outlined.Settings, activeColors) {
+                            showMenu = false
+                            showSettings = true
+                        }
+                    }
+                }
+            }
 
+            // Scientific state stays visible, but as one quiet line only in Sci mode.
+            if (state.mode == CalculatorMode.SCIENTIFIC) {
+                val status = buildList {
+                    add(
+                        when (state.angleMode) {
+                            AngleMode.DEGREE -> "DEG"
+                            AngleMode.RADIAN -> "RAD"
+                            AngleMode.GRAD -> "GRAD"
+                        }
+                    )
+                    if (state.isSecondMode) add("SHIFT")
+                    if (state.isAlphaMode) add("ALPHA")
+                    if (state.isHypMode) add("HYP")
+                    if (state.isEngMode) add("ENG")
+                    if (state.isSDMode) add("SD")
+                    if (state.isDCMode) add("d/c")
+                    if (state.memory != 0.0) add("M")
+                }
+                Text(
+                    text = status.joinToString(" · "),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontSize = DisplayFontSizes.status,
+                    color = activeColors.textTertiary,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(
+                            horizontal = KraftSpacing.Spacing20,
+                            vertical = KraftSpacing.Spacing4,
+                        )
+                        .semantics {
+                            contentDescription = "Calculator status: ${status.joinToString(", ")}"
+                        },
+                )
+            }
+
+            // The readout takes only the space it needs; the keypad absorbs the rest. This is
+            // the structural fix for the empty band that used to sit above the number.
+            CalculatorDisplay(
+                expression = state.expression,
+                result = state.result,
+                error = state.error,
+                mode = state.mode,
+                history = state.history,
+                lastResult = state.lastResult,
+                variables = state.variables,
+                isSecondMode = state.isSecondMode,
+                isAlphaMode = state.isAlphaMode,
+                isHypMode = state.isHypMode,
+                isEngMode = state.isEngMode,
+                isSDMode = state.isSDMode,
+                isDCMode = state.isDCMode,
+                memory = state.memory,
+                angleMode = state.angleMode,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(DISPLAY_WEIGHT),
+                colors = activeColors,
+                snackbarHostState = snackbarHostState,
+            )
+
+            BoxWithConstraints(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(KEYPAD_WEIGHT),
+            ) {
+                val keypadHeight = maxHeight
                 CompositionLocalProvider(
-                    LocalHapticsEnabled provides settings.vibrationEnabled
+                    LocalHapticsEnabled provides settings.vibrationEnabled,
                 ) {
                     when (state.mode) {
                         CalculatorMode.BASIC -> BasicKeypad(
@@ -245,7 +212,76 @@ fun CalculatorScreen(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier.align(Alignment.BottomCenter),
+        )
+
+        if (showConverter) {
+            ModalBottomSheet(
+                onDismissRequest = { showConverter = false },
+                sheetState = sheetState,
+                containerColor = activeColors.surface,
+                shape = RoundedCornerShape(topStart = KraftRadius.Modal, topEnd = KraftRadius.Modal),
+            ) {
+                ConverterScreen(
+                    onBack = { showConverter = false },
+                    colors = activeColors,
+                    embedded = true,
+                )
+            }
+        }
+
+        if (showHistory) {
+            ModalBottomSheet(
+                onDismissRequest = { showHistory = false },
+                sheetState = sheetState,
+                containerColor = activeColors.background,
+                shape = RoundedCornerShape(topStart = KraftRadius.Modal, topEnd = KraftRadius.Modal),
+                dragHandle = {
+                    Box(
+                        modifier = Modifier
+                            .padding(top = KraftSpacing.Spacing8, bottom = KraftSpacing.Spacing4)
+                            .width(KraftSpacing.DragHandleWidth)
+                            .height(KraftSpacing.Spacing6)
+                            .background(
+                                color = activeColors.textTertiary.copy(alpha = 0.35f),
+                                shape = RoundedCornerShape(KraftRadius.Pill),
+                            ),
+                    )
+                },
+            ) {
+                HistorySheet(
+                    history = state.history,
+                    onClearAll = { viewModel.clearHistory() },
+                    onDeleteEntry = { viewModel.deleteHistoryEntry(it) },
+                    onSelectEntry = { entry ->
+                        viewModel.loadExpression(entry.expression)
+                        showHistory = false
+                    },
+                    colors = activeColors,
+                )
+            }
+        }
     }
+}
+
+@Composable
+private fun MenuAction(
+    label: String,
+    icon: ImageVector,
+    colors: ThemeColors,
+    onClick: () -> Unit,
+) {
+    DropdownMenuItem(
+        text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
+        leadingIcon = {
+            Icon(imageVector = icon, contentDescription = null, tint = colors.textSecondary)
+        },
+        onClick = onClick,
+        modifier = Modifier.semantics { contentDescription = label },
+    )
 }
 
 /**

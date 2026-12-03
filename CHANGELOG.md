@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Structural redesign of the calculator surface: removed the TopAppBar and its three-icon row;
+  Tools, History and Settings now live behind one overflow menu. The display zone was cut to the
+  readout it needs and the hero number grew to 72sp, while the keypad absorbs the rest of the
+  screen with tighter gaps and edge-to-edge keys. Key shape is unchanged.
+- Fixed light mode: number and secondary keys used the grouped background as their fill and were
+  invisible. They now use a dedicated neutral key surface distinct from the background in every
+  appearance.
+
 - Tools (unit converter, EMI, GST) now opens as a bottom sheet over the calculator instead of replacing the screen.
 
 - Apple-style pass: the app is now system-appearance driven with monochrome keys, one orange
@@ -17,9 +25,6 @@
   re-encryption; added instrumented crypto tests and backup-rule tests.
 - Replaced public debug-key release signing with a private keystore and CI secrets; release assets
   now include SHA-256 checksums.
-- Wired the selected theme through MaterialTheme and fixed the Settings chip mapping; Light mode
-  now actually applies. Added key semantics, Back handling, reduce motion, clear confirmation,
-  touch-target and contrast fixes, and height-driven keypads.
 - Corrected arithmetic defects (unary minus, percent, tan singularities, hyperbolic stability, EMI,
   US cup, small-value formatting) with regression tests.
 - Made kraft-lint CI rules enforced and pinned the composite-build checkout.

@@ -83,6 +83,11 @@ standard this app is built to is written down. It targets **standard 1.0.0**, an
 content typography, not chrome; where they match a shared step, they take their sizes from
 `KraftTypeScale`.
 
+The layout is deliberately spare: there is no app bar. A quiet top row holds the Basic/Sci
+control and one overflow menu for Tools, History and Settings; the readout occupies only the space
+it needs and the keypad takes the rest. Key shape is unchanged — rounded squares at
+`KraftRadius.Standard`, never circles.
+
 The widget uses the same language: system surface, hairline separator, a large idle readout
 and one orange **Open** action. It opens Kalc; it does not calculate on the home screen.
 

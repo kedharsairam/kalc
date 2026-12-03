@@ -64,7 +64,7 @@ data class ButtonColors(val background: Color, val foreground: Color)
 fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeColors): ButtonColors {
     return when (style) {
         CalculatorButtonStyle.NUMBER -> ButtonColors(
-            background = colors.surfaceSecondary,
+            background = colors.numberSurface,
             foreground = colors.textPrimary,
         )
         CalculatorButtonStyle.OPERATOR -> ButtonColors(
@@ -80,11 +80,11 @@ fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeC
             foreground = DarkOnAccent,
         )
         CalculatorButtonStyle.SCIENTIFIC -> ButtonColors(
-            background = colors.surfaceSecondary,
+            background = colors.numberSurface,
             foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.MEMORY -> ButtonColors(
-            background = colors.surfaceSecondary,
+            background = colors.numberSurface,
             foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.TOGGLE -> if (isActive) ButtonColors(
@@ -95,11 +95,11 @@ fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeC
             foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.ALPHA -> ButtonColors(
-            background = colors.surfaceSecondary,
+            background = colors.numberSurface,
             foreground = colors.textSecondary,
         )
         CalculatorButtonStyle.SHIFT_SCI -> ButtonColors(
-            background = colors.surfaceSecondary,
+            background = colors.numberSurface,
             foreground = colors.textSecondary,
         )
     }

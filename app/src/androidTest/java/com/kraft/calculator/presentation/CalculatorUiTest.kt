@@ -22,6 +22,12 @@ class CalculatorUiTest {
         rule.onNodeWithContentDescription(label).performClick()
     }
 
+    /** Tools, History and Settings now live behind the single overflow menu. */
+    private fun menuAction(label: String) {
+        press("More options")
+        rule.onNodeWithContentDescription(label).performClick()
+    }
+
     @Test fun keypadCalculatesAndExposesResult() {
         press("7"); press("Multiply"); press("8"); press("Equals")
         rule.waitForIdle()
@@ -32,7 +38,7 @@ class CalculatorUiTest {
     }
 
     @Test fun settingsBackReturnsToCalculator() {
-        press("Settings")
+        menuAction("Settings")
         rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
@@ -41,7 +47,7 @@ class CalculatorUiTest {
 
     @Test fun clearHistoryAsksForConfirmation() {
         press("2"); press("Plus"); press("2"); press("Equals")
-        press("History")
+        menuAction("History")
         rule.onNodeWithText("Clear all").performClick()
         rule.onNodeWithText("Clear all history?").assertIsDisplayed()
     }
@@ -53,7 +59,7 @@ class CalculatorUiTest {
     }
 
     @Test fun toolsSheetOpensAndCloses() {
-        press("Tools")
+        menuAction("Tools")
         rule.onNodeWithText("Units").assertIsDisplayed()
         rule.onNodeWithText("EMI").assertIsDisplayed()
         rule.onNodeWithText("GST").assertIsDisplayed()

@@ -19,7 +19,7 @@ fun BasicKeypad(
     modifier: Modifier = Modifier,
     colors: ThemeColors = if (isSystemInDarkTheme()) KraftThemeColors.dark else KraftThemeColors.light,
 ) {
-    val gap = KraftSpacing.Spacing8
+    val gap = KeypadSizing.GridGap
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val btnH = KeypadSizing.metrics(maxWidth, keypadHeight).basicRowHeight
@@ -28,7 +28,11 @@ fun BasicKeypad(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(start = gap, end = gap, bottom = gap),
+                .padding(
+                    start = KraftSpacing.Spacing4,
+                    end = KraftSpacing.Spacing4,
+                    bottom = gap,
+                ),
         ) {
             BasicRow(gap, btnH, onButtonPressed, "⌫", "AC", "%", "÷", colors)
             Spacer(Modifier.height(gap))

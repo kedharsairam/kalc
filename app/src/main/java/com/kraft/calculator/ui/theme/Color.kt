@@ -21,6 +21,14 @@ val SurfaceSecondaryDark = Color(0xFF2C2C2E)
 val SurfaceTertiaryLight = Color(0xFFE5E5EA)
 val SurfaceTertiaryDark = Color(0xFF3A3A3C)
 
+/**
+ * Neutral key surface. Must differ from [BackgroundLight]/[BackgroundDark]: in light mode the
+ * grouped background and the secondary surface are both #F2F2F7, which made number keys
+ * invisible. White gives light-mode keys a real edge; dark keeps the raised graphite look.
+ */
+val NumberSurfaceLight = Color(0xFFFFFFFF)
+val NumberSurfaceDark = Color(0xFF2C2C2E)
+
 // AMOLED grey variant retained for persisted AppTheme values; never selected by the UI.
 val BackgroundDarkGrey = Color(0xFF121212)
 val SurfaceDarkGrey = Color(0xFF1E1E1E)
@@ -71,6 +79,8 @@ data class ThemeColors(
     val surface: Color,
     val surfaceSecondary: Color,
     val surfaceTertiary: Color,
+    /** Neutral key fill — deliberately distinct from the background in every appearance. */
+    val numberSurface: Color,
     val textPrimary: Color,
     val textSecondary: Color,
     val textTertiary: Color,
@@ -99,6 +109,7 @@ object KraftThemeColors {
         surface = SurfaceLight,
         surfaceSecondary = SurfaceSecondaryLight,
         surfaceTertiary = SurfaceTertiaryLight,
+        numberSurface = NumberSurfaceLight,
         textPrimary = TextPrimaryLight,
         textSecondary = TextSecondaryLight,
         textTertiary = TextTertiaryLight,
@@ -119,6 +130,7 @@ object KraftThemeColors {
         surface = SurfaceDark,
         surfaceSecondary = SurfaceSecondaryDark,
         surfaceTertiary = SurfaceTertiaryDark,
+        numberSurface = NumberSurfaceDark,
         textPrimary = TextPrimaryDark,
         textSecondary = TextSecondaryDark,
         textTertiary = TextTertiaryDark,
@@ -140,6 +152,7 @@ object KraftThemeColors {
         surface = SurfaceDarkGrey,
         surfaceSecondary = SurfaceSecondaryDarkGrey,
         surfaceTertiary = SurfaceTertiaryDarkGrey,
+        numberSurface = SurfaceSecondaryDarkGrey,
         textPrimary = TextPrimaryDark,
         textSecondary = TextSecondaryDark,
         textTertiary = TextTertiaryDark,
