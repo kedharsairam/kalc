@@ -3,6 +3,12 @@ package com.kraft.calculator.presentation
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -24,11 +30,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import com.kraft.calculator.ui.theme.DisplayFontSizes
+import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KalcFontFamily
 import com.kraft.calculator.ui.theme.DisplayMinHeight
 import com.kraft.calculator.ui.theme.DisplayWeight
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
+import com.kraft.ui.motion.rememberReduceMotion
 import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftTypeScale
 import kotlinx.coroutines.launch
@@ -72,6 +80,7 @@ fun CalculatorDisplay(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val reduceMotion = rememberReduceMotion()
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
 
     /** Copies [text] to the clipboard and confirms with a snackbar. */
@@ -108,10 +117,10 @@ fun CalculatorDisplay(
 
         Column(
             modifier = Modifier.fillMaxSize(),
-            verticalArrangement = Arrangement.Bottom,
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            // Keeps the readout anchored to the keypad, with quiet space above it.
-            Spacer(Modifier.weight(1f, fill = false))
+            // Expression sits at the top of the readout area, the current value at the bottom.
+            // That distributes the tall portrait display instead of leaving one large void.
 
             val isSingleNumber = remember(expression, result) {
                 if (expression.isEmpty()) true
@@ -126,6 +135,7 @@ fun CalculatorDisplay(
             }
 
             if (error != null) {
+                Spacer(Modifier)
                 // Error reads as ordinary primary text: destructive red stays reserved for history.
                 Text(
                     text = error,
@@ -140,6 +150,7 @@ fun CalculatorDisplay(
                         .semantics { contentDescription = "Error $error" },
                 )
             } else if (isSingleNumber) {
+                Spacer(Modifier)
                 // Typing/empty: one large right-aligned value, scrollable and copyable.
                 val displayValue = if (expression.isNotEmpty()) expression else result
                 val largeScroll = rememberScrollState()
@@ -160,8 +171,17 @@ fun CalculatorDisplay(
                     val formatted = remember(displayValue) { formatWithGrouping(displayValue) }
                     val style = TextStyle(fontSize = DisplayFontSizes.heroResult, fontWeight = DisplayWeight.hero, fontFamily = KalcFontFamily, fontFeatureSettings = "tnum")
                     val fitted = fittedFontSize(formatted, style, heroCandidates, availableWidth)
+                    AnimatedContent(
+                        targetState = formatted,
+                        transitionSpec = {
+                            if (reduceMotion) fadeIn() togetherWith fadeOut()
+                            else (fadeIn() + slideInVertically { it / 6 }) togetherWith
+                                (fadeOut() + slideOutVertically { -it / 6 })
+                        },
+                        label = "valueChange",
+                    ) { shown ->
                     Text(
-                        text = formatted,
+                        text = shown,
                         style = style.copy(fontSize = fitted),
                         color = colors.textPrimary,
                         textAlign = TextAlign.End,
@@ -170,6 +190,7 @@ fun CalculatorDisplay(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.semantics { contentDescription = "Value $formatted" },
                     )
+                    }
                 }
             } else {
                 // Full expression: small muted line and the hero result beneath it.

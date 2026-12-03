@@ -2,16 +2,20 @@ package com.kraft.calculator.presentation
 
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
@@ -25,9 +29,10 @@ import com.kraft.calculator.ui.theme.CalculatorFontSizes
 import com.kraft.calculator.ui.theme.DarkOnAccent
 import com.kraft.calculator.ui.theme.OnGraphite
 import com.kraft.calculator.ui.theme.OnGraphiteSecondary
+import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
-import com.kraft.ui.tokens.KraftRadius
+import com.kraft.ui.motion.rememberReduceMotion
 import com.kraft.ui.tokens.KraftSpacing
 
 /** Styles a calculator button by its role in the UI. */
@@ -181,10 +186,12 @@ fun buttonDescription(label: String): String = when (label) {
 }
 
 /**
- * A single calculator keypad button.
+ * A circular calculator key with a spring press response.
  *
- * Shape is deliberately fixed: a rounded rectangle at [KraftRadius.Standard].
- * It is never a circle or a pill. Minimum touch target is 44dp per Apple HIG.
+ * The shape now follows Apple's Calculator: a true circle from [KalcDesign.Key]. The key dips to
+ * [KalcDesign.PressScale] while held and springs back on release, with a haptic tick on press;
+ * both collapse under Reduce Motion. Callers give the key its size — a circle needs equal width
+ * and height — and the 44dp touch-target floor is always enforced.
  */
 @Composable
 fun CalculatorButton(
@@ -201,6 +208,15 @@ fun CalculatorButton(
     val fontWeight = buttonFontWeight(style)
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticsEnabled.current
+    val reduceMotion = rememberReduceMotion()
+
+    val interactionSource = remember { MutableInteractionSource() }
+    val isPressed by interactionSource.collectIsPressedAsState()
+    val scale by animateFloatAsState(
+        targetValue = if (isPressed) KalcDesign.PressScale else 1f,
+        animationSpec = KalcDesign.press(reduceMotion),
+        label = "keyPress",
+    )
 
     Button(
         onClick = {
@@ -210,13 +226,17 @@ fun CalculatorButton(
             onClick()
         },
         modifier = modifier
-            .fillMaxSize()
             .defaultMinSize(minWidth = KraftSpacing.TouchTarget, minHeight = KraftSpacing.TouchTarget)
+            .graphicsLayer {
+                scaleX = scale
+                scaleY = scale
+            }
             .semantics {
                 contentDescription = buttonDescription(label)
                 selected = isActive
             },
-        shape = RoundedCornerShape(KraftRadius.Standard),
+        shape = KalcDesign.Key,
+        interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
             containerColor = bg,
             contentColor = fg,
@@ -229,6 +249,7 @@ fun CalculatorButton(
             fontWeight = fontWeight,
             textAlign = TextAlign.Center,
             maxLines = 1,
+            style = androidx.compose.ui.text.TextStyle(fontFamily = com.kraft.calculator.ui.theme.KalcFontFamily),
         )
     }
 }

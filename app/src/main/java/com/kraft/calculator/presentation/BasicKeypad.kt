@@ -10,8 +10,15 @@ import androidx.compose.ui.unit.dp
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.tokens.KraftSpacing
-import com.kraft.ui.tokens.KraftRadius
 
+/**
+ * The basic keypad: four columns of circular keys.
+ *
+ * A circle needs equal width and height, so each key is a square centred inside its row cell.
+ * The shared height budget keeps the row height close to the cell width; when there is extra
+ * height the keys stay round and the remaining space becomes breathing room instead of stretching
+ * the circles into ellipses.
+ */
 @Composable
 fun BasicKeypad(
     onButtonPressed: (String) -> Unit,
@@ -22,8 +29,11 @@ fun BasicKeypad(
     val gap = KeypadSizing.GridGap
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val btnH = KeypadSizing.metrics(maxWidth, keypadHeight).basicRowHeight
-        if (btnH <= 0.dp) return@BoxWithConstraints
+        val width = maxWidth
+        val rowHeight = KeypadSizing.metrics(width, keypadHeight).basicRowHeight
+        val cellWidth = (width - gap * 5) / 4
+        val keySize = if (cellWidth < rowHeight) cellWidth else rowHeight
+        if (keySize <= 0.dp) return@BoxWithConstraints
 
         Column(
             modifier = Modifier
@@ -34,25 +44,28 @@ fun BasicKeypad(
                     bottom = gap,
                 ),
         ) {
-            BasicRow(gap, btnH, onButtonPressed, "⌫", "AC", "%", "÷", colors)
-            Spacer(Modifier.height(gap))
-            BasicRow(gap, btnH, onButtonPressed, "7", "8", "9", "×", colors)
-            Spacer(Modifier.height(gap))
-            BasicRow(gap, btnH, onButtonPressed, "4", "5", "6", "−", colors)
-            Spacer(Modifier.height(gap))
-            BasicRow(gap, btnH, onButtonPressed, "1", "2", "3", "+", colors)
-            Spacer(Modifier.height(gap))
-            BasicRow(gap, btnH, onButtonPressed, "±", "0", ".", "=", colors)
+            val rows = listOf(
+                listOf("⌫", "AC", "%", "÷"),
+                listOf("7", "8", "9", "×"),
+                listOf("4", "5", "6", "−"),
+                listOf("1", "2", "3", "+"),
+                listOf("±", "0", ".", "="),
+            )
+            rows.forEachIndexed { index, row ->
+                KeyRow(row, rowHeight, keySize, gap, onButtonPressed, colors)
+                if (index < rows.lastIndex) Spacer(Modifier.height(gap))
+            }
         }
     }
 }
 
 @Composable
-private fun BasicRow(
-    gap: androidx.compose.ui.unit.Dp,
-    height: androidx.compose.ui.unit.Dp,
+private fun KeyRow(
+    labels: List<String>,
+    rowHeight: Dp,
+    keySize: Dp,
+    gap: Dp,
     onButtonPressed: (String) -> Unit,
-    l1: String, l2: String, l3: String, l4: String,
     colors: ThemeColors,
 ) {
     fun style(label: String) = when (label) {
@@ -65,17 +78,27 @@ private fun BasicRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(height),
+            .height(rowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(gap))
-        CalculatorButton(l1, style(l1), onClick = { onButtonPressed(l1) }, largeFont = true, colors = colors, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(gap))
-        CalculatorButton(l2, style(l2), onClick = { onButtonPressed(l2) }, largeFont = true, colors = colors, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(gap))
-        CalculatorButton(l3, style(l3), onClick = { onButtonPressed(l3) }, largeFont = true, colors = colors, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(gap))
-        CalculatorButton(l4, style(l4), onClick = { onButtonPressed(l4) }, largeFont = true, colors = colors, modifier = Modifier.weight(1f))
-        Spacer(Modifier.width(gap))
+        for (label in labels) {
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CalculatorButton(
+                    label = label,
+                    style = style(label),
+                    onClick = { onButtonPressed(label) },
+                    largeFont = true,
+                    colors = colors,
+                    modifier = Modifier.size(keySize),
+                )
+            }
+            Spacer(Modifier.width(gap))
+        }
     }
 }

@@ -26,6 +26,7 @@ class CalculatorUiTest {
     private fun menuAction(label: String) {
         press("More options")
         rule.onNodeWithContentDescription(label).performClick()
+        rule.waitForIdle()
     }
 
     @Test fun keypadCalculatesAndExposesResult() {
@@ -47,6 +48,7 @@ class CalculatorUiTest {
 
     @Test fun clearHistoryAsksForConfirmation() {
         press("2"); press("Plus"); press("2"); press("Equals")
+        rule.waitForIdle()
         menuAction("History")
         rule.onNodeWithText("Clear all").performClick()
         rule.onNodeWithText("Clear all history?").assertIsDisplayed()

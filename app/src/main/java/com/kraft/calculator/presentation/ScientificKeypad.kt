@@ -122,19 +122,14 @@ fun ScientificKeypad(
     val gap = KeypadSizing.GridGap
     val sectionGap = KraftSpacing.Spacing8
     val bottomGap = KraftSpacing.Spacing4
-    val cols = 5
 
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val w = maxWidth
-        val btnW = (w - gap * (cols + 1)) / cols
-        if (btnW <= 0.dp) return@BoxWithConstraints
-
-        val metrics = KeypadSizing.metrics(w, keypadHeight)
-        val functionBtnH = metrics.functionRowHeight
-        val numberBtnH = metrics.numberRowHeight
-
-        // Total height = scientific keypad total (same calculation as KeypadSizing)
-        // We just use the values directly here for the rows.
+        val width = maxWidth
+        val metrics = KeypadSizing.metrics(width, keypadHeight)
+        val cellWidth = (width - gap * 6) / 5
+        val functionKey = if (cellWidth < metrics.functionRowHeight) cellWidth else metrics.functionRowHeight
+        val numberKey = if (cellWidth < metrics.numberRowHeight) cellWidth else metrics.numberRowHeight
+        if (functionKey <= 0.dp) return@BoxWithConstraints
 
         Column(
             modifier = Modifier
@@ -148,7 +143,8 @@ fun ScientificKeypad(
             for (i in 0..4) {
                 SciRow(
                     keys = keyRows[i],
-                    btnH = functionBtnH,
+                    rowHeight = metrics.functionRowHeight,
+                    keySize = functionKey,
                     gap = gap,
                     isSecondMode = isSecondMode,
                     isAlphaMode = isAlphaMode,
@@ -161,12 +157,13 @@ fun ScientificKeypad(
                 if (i < 4) Spacer(Modifier.height(gap))
             }
 
-            Spacer(Modifier.height(sectionGap - gap))
+            Spacer(Modifier.height(sectionGap))
 
             for (i in 5..8) {
                 SciRow(
                     keys = keyRows[i],
-                    btnH = numberBtnH,
+                    rowHeight = metrics.numberRowHeight,
+                    keySize = numberKey,
                     gap = gap,
                     isSecondMode = isSecondMode,
                     isAlphaMode = isAlphaMode,
@@ -185,7 +182,8 @@ fun ScientificKeypad(
 @Composable
 private fun SciRow(
     keys: List<SciKey>,
-    btnH: Dp,
+    rowHeight: Dp,
+    keySize: Dp,
     gap: Dp,
     isSecondMode: Boolean,
     isAlphaMode: Boolean,
@@ -198,7 +196,7 @@ private fun SciRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .height(btnH),
+            .height(rowHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Spacer(Modifier.width(gap))
@@ -228,14 +226,21 @@ private fun SciRow(
             val effectiveStyle = if (key.primary == "SHIFT" || key.primary == "ALPHA")
                 CalculatorButtonStyle.TOGGLE else style
 
-            CalculatorButton(
-                label = label,
-                style = effectiveStyle,
-                onClick = { onButtonPressed(action) },
-                isActive = isActive,
-                colors = colors,
-                modifier = Modifier.weight(1f),
-            )
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxHeight(),
+                contentAlignment = Alignment.Center,
+            ) {
+                CalculatorButton(
+                    label = label,
+                    style = effectiveStyle,
+                    onClick = { onButtonPressed(action) },
+                    isActive = isActive,
+                    colors = colors,
+                    modifier = Modifier.size(keySize),
+                )
+            }
             Spacer(Modifier.width(gap))
         }
     }

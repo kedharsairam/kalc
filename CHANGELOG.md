@@ -2,6 +2,21 @@
 
 ## Unreleased
 
+- Full presentation-layer rewrite from scratch. Every screen was rebuilt against one shared design
+  contract (`KalcDesign`): circular calculator keys with spring press feedback and haptics, a large
+  readout with animated value changes, and iOS-style push/pop transitions into Settings.
+- History rebuilt as an Apple-style sheet: grouped inset cards, animated add/delete, swipe-to-delete,
+  long-press copy and a proper destructive confirmation.
+- Settings rebuilt with a large title, grouped cards, neutral switch/slider rows and press feedback.
+- Tools rebuilt with a neutral segmented control, grouped inset input cards and tabular readouts;
+  unit conversion, EMI and GST logic is unchanged.
+- Expression now sits at the top of the readout area and the result at the bottom, so the tall
+  portrait display is used rather than leaving one empty band.
+
+- Earlier in this cycle: corrected the key hierarchy to Apple's three tiers — graphite number keys
+  with white digits, light-gray utility keys with dark ink, orange operators with white glyphs — and
+  bundled Inter offline as the typeface. Key shape was later unlocked and is now circular.
+
 - Corrected the key hierarchy to Apple's three tiers: graphite number keys with white digits,
   light-gray utility keys with dark ink, and orange operators/equals with **white** glyphs. This
   replaces the earlier dark-ink-on-orange and uniform-gray choices, which were not first-party.

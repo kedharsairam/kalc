@@ -72,10 +72,15 @@ Requires JDK 21, Android SDK 37 (`minSdk 26`).
 Kalc is now **system-appearance driven**: Android chooses light or dark, and the app follows.
 There is no in-app theme picker and no app-local palette to maintain. The visual language is
 first-party and quiet — monochrome surfaces and keys, a single orange accent for the primary
-action, rounded-square keys and panels, no gradients or decorative colour. It reads as a
+action, circular keys and rounded panels, no gradients or decorative colour. It reads as a
 stock piece of the system rather than a themed calculator. The keys use Apple Calculator's three
 tiers — graphite digits, light-gray utilities with dark ink, orange operators with white glyphs —
 and the typeface is bundled Inter, an open stand-in for SF Pro, so it never falls back to Roboto.
+
+The whole presentation layer was rebuilt from scratch against `KalcDesign`, one contract for shapes,
+press springs and screen transitions. Calculator, History, Settings and Tools all share it: keys dip
+on press with a haptic tick, results animate in, Settings pushes and pops like a navigation stack,
+and sheets use Apple-style modal presentation. Reduce Motion collapses every one of those animations.
 
 Spacing, radius, type and touch targets come from
 [kraft-foundation](https://github.com/kedharsairam/kraft-foundation), which is also where the
