@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -154,75 +157,49 @@ fun ConverterScreen(
             label = "toolsContent",
         ) { selected ->
             when (selected) {
-                ConverterTool.UNITS -> UnitsTab(colors, reduceMotion, embedded)
-                ConverterTool.EMI -> EmiTab(colors, reduceMotion, embedded)
-                ConverterTool.GST -> GstTab(colors, reduceMotion, embedded)
+                ConverterTool.UNITS -> UnitsTab(colors, reduceMotion, false)
+                ConverterTool.EMI -> EmiTab(colors, reduceMotion, false)
+                ConverterTool.GST -> GstTab(colors, reduceMotion, false)
             }
         }
     }
 
-    if (embedded) {
-        // The host already supplied a modal sheet; reuse its rounded top edge instead of
-        // stacking a second app bar on top of it.
+    // Tools is a full screen pushed onto the navigation stack. The old embedded-sheet path is
+    // gone; the parameter remains only for source compatibility with older callers.
+    @Suppress("UNUSED_PARAMETER")
+    Scaffold(
+        containerColor = colors.background,
+        modifier = modifier,
+    ) { padding ->
         Column(
-            modifier = modifier
-                .fillMaxWidth()
-                .clip(KalcDesign.Sheet)
-                .background(colors.background)
-                .imePadding(),
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(padding)
+                .windowInsetsPadding(WindowInsets.statusBars)
+                .padding(horizontal = KraftSpacing.Spacing20),
         ) {
-            Column(
-                modifier = Modifier.padding(
-                    horizontal = KraftSpacing.Spacing20,
-                    vertical = KraftSpacing.Spacing12,
-                ),
+            Row(
+                modifier = Modifier.height(KraftSpacing.Spacing56),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = "Tools",
-                    style = MaterialTheme.typography.titleLarge.kalc(),
-                    color = colors.textPrimary,
-                )
+                IconButton(
+                    onClick = onBack,
+                    modifier = Modifier.size(KraftSpacing.TouchTarget),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = colors.textSecondary,
+                    )
+                }
             }
+            Text(
+                text = "Tools",
+                style = MaterialTheme.typography.displaySmall.kalc(),
+                color = colors.textPrimary,
+                modifier = Modifier.padding(bottom = KraftSpacing.Spacing16),
+            )
             body()
-        }
-    } else {
-        Scaffold(
-            topBar = {
-                TopAppBar(
-                    title = {
-                        Text(
-                            text = "Tools",
-                            style = MaterialTheme.typography.titleLarge.kalc(),
-                            color = colors.textPrimary,
-                        )
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Back",
-                                tint = colors.textSecondary,
-                            )
-                        }
-                    },
-                    colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = colors.background,
-                        navigationIconContentColor = colors.textSecondary,
-                        titleContentColor = colors.textPrimary,
-                    ),
-                )
-            },
-            containerColor = colors.background,
-            modifier = modifier,
-        ) { padding ->
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(horizontal = KraftSpacing.Spacing16),
-            ) {
-                body()
-            }
         }
     }
 }

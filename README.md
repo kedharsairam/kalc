@@ -22,7 +22,7 @@ A calculator that keeps its own business. Scientific functions, variables, nine 
 
 **Nine categories of unit** — Length, area, volume, mass, temperature, time, speed, pressure and energy. Live conversion, with a swap.
 
-**Tools** — unit converter, EMI and GST live in a bottom sheet so the calculator stays calm.
+**Tools** — unit converter, EMI and GST live in a full screen pushed from the calculator, so the calculator surface stays calm.
 
 **EMI and GST** — Loan EMI with an amortisation breakdown, and an Indian GST calculator that splits CGST/SGST.
 

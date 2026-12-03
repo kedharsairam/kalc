@@ -1,13 +1,11 @@
 package com.kraft.calculator.presentation
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -27,8 +25,15 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.outlined.Code
+import androidx.compose.material.icons.outlined.Gavel
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Numbers
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -38,17 +43,13 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
@@ -56,19 +57,19 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.kraft.calculator.BuildConfig
 import com.kraft.calculator.data.AppSettings
 import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KalcFontFamily
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.motion.rememberReduceMotion
+import com.kraft.ui.tokens.KraftIconSize
 import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftTypeScale
+import kotlin.math.roundToInt
 
-/**
- * Settings type, lifted out of the composables: Kalc's font on every line and sizes only from
- * the shared scale. Numeric values use tabular figures so a changing precision does not jitter.
- */
+/** Settings typography: Kalc's face on every line, all sizes from the shared scale. */
 private object SettingsType {
     val LargeTitle = TextStyle(
         fontFamily = KalcFontFamily,
@@ -88,15 +89,25 @@ private object SettingsType {
         fontSize = KraftTypeScale.Body,
         fontFeatureSettings = "tnum",
     )
+    val IdentityName = TextStyle(
+        fontFamily = KalcFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = KraftTypeScale.Title2,
+    )
+    val IdentityTagline = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Footnote)
+    val IdentityGlyph = TextStyle(
+        fontFamily = KalcFontFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = KraftTypeScale.Title1,
+    )
+    val Footer = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Caption1)
 }
 
 /**
- * Apple Settings in structure: a real Back button, a large title, grouped inset cards with
- * hairline dividers that stop at the text, neutral controls, and About at the bottom.
- * Appearance follows the system — there is no theme picker. Every entrance and press is
- * shared-spec motion and collapses under Reduce Motion.
+ * A real Apple Settings screen: app identity, uppercase grouped sections with icon badges and
+ * disclosure chevrons, a neutral switch, and thin dot-free sliders. Appearance follows the
+ * system. Motion is shared-spec and collapses under Reduce Motion.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: CalculatorViewModel,
@@ -108,155 +119,144 @@ fun SettingsScreen(
     val reduceMotion = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
 
-    // Navigation push/pop is owned by CalculatorScreen's AnimatedContent; no nested wrapper here.
     Column(
-        modifier = Modifier
-                .fillMaxSize()
-                .background(colors.background)
-                .windowInsetsPadding(WindowInsets.statusBars)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = KraftSpacing.Spacing16)
-                .padding(bottom = KraftSpacing.Spacing24),
+        modifier = modifier
+            .fillMaxSize()
+            .background(colors.background)
+            .windowInsetsPadding(WindowInsets.statusBars)
+            .windowInsetsPadding(WindowInsets.navigationBars)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = KraftSpacing.Spacing16)
+            .padding(bottom = KraftSpacing.Spacing32),
+    ) {
+        Row(
+            modifier = Modifier.height(KraftSpacing.Spacing56),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            SettingsBack(
-                onBack = {
+            IconButton(
+                onClick = {
                     haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     onBack()
                 },
+                modifier = Modifier.size(KraftSpacing.TouchTarget),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
+                    contentDescription = "Back",
+                    tint = colors.textSecondary,
+                )
+            }
+        }
+        Text(
+            text = "Settings",
+            style = SettingsType.LargeTitle,
+            color = colors.textPrimary,
+            modifier = Modifier.padding(
+                start = KraftSpacing.Spacing4,
+                bottom = KraftSpacing.Spacing16,
+            ),
+        )
+
+        IdentityCard(colors)
+
+        SettingsSectionHeader("FEEDBACK", colors)
+        SettingsGroup(colors) {
+            SettingsSwitchRow(
+                title = "Vibration",
+                subtitle = "Haptic feedback on button press",
+                icon = Icons.Outlined.Vibration,
+                checked = settings.vibrationEnabled,
+                onCheckedChange = { viewModel.setVibration(it) },
                 colors = colors,
                 reduceMotion = reduceMotion,
             )
-            Text(
-                text = "Settings",
-                style = SettingsType.LargeTitle,
-                color = colors.textPrimary,
-                modifier = Modifier.padding(
-                    start = KraftSpacing.Spacing20,
-                    end = KraftSpacing.Spacing20,
-                    top = KraftSpacing.Spacing8,
-                    bottom = KraftSpacing.Spacing16,
-                ),
-            )
-
-            EntranceOnce(reduceMotion = reduceMotion) {
-                SettingsSectionHeader("Feedback", colors)
-                SettingsGroup(colors) {
-                    SettingsSwitchRow(
-                        title = "Vibration",
-                        subtitle = "Haptic feedback on button press",
-                        checked = settings.vibrationEnabled,
-                        onCheckedChange = { viewModel.setVibration(it) },
-                        colors = colors,
-                        reduceMotion = reduceMotion,
-                    )
-                }
-            }
-
-            EntranceOnce(reduceMotion = reduceMotion) {
-                SettingsSectionHeader("Calculation", colors)
-                SettingsGroup(colors) {
-                    SettingsSliderRow(
-                        title = "Decimal precision",
-                        value = settings.decimalPrecision.toString(),
-                        valueFloat = settings.decimalPrecision.toFloat(),
-                        range = 2f..15f,
-                        steps = 12,
-                        onChange = { viewModel.setPrecision(it.toInt()) },
-                        description = "Decimal precision ${settings.decimalPrecision}",
-                        colors = colors,
-                    )
-                    SettingsInsetDivider(colors)
-                    SettingsSliderRow(
-                        title = "History size",
-                        value = if (settings.historySize == 0) {
-                            "Disabled"
-                        } else {
-                            settings.historySize.toString()
-                        },
-                        valueFloat = settings.historySize.toFloat(),
-                        range = 0f..200f,
-                        steps = 19,
-                        onChange = { viewModel.setHistorySize(it.toInt()) },
-                        description = "History size ${settings.historySize}",
-                        colors = colors,
-                    )
-                }
-            }
-
-            EntranceOnce(reduceMotion = reduceMotion) {
-                SettingsSectionHeader("About", colors)
-                SettingsGroup(colors) {
-                    SettingsInfoRow("Kalc", "Private calculator — no ads, no trackers", colors)
-                    SettingsInsetDivider(colors)
-                    SettingsInfoRow(
-                        "Version",
-                        "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                        colors,
-                    )
-                    SettingsInsetDivider(colors)
-                    SettingsInfoRow("Developer", "Kedhar Sairam", colors)
-                    SettingsInsetDivider(colors)
-                    SettingsInfoRow("License", "MIT — open source", colors)
-                    SettingsInsetDivider(colors)
-                    SettingsInfoRow("Source code", "github.com/kedharsairam/kalc", colors)
-                }
-            }
         }
-}
 
-/** Plays a group entrance once; it is a fade only when Reduce Motion is on. */
-@Composable
-private fun EntranceOnce(reduceMotion: Boolean, content: @Composable () -> Unit) {
-    var visible by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { visible = true }
-    AnimatedVisibility(visible = visible, enter = KalcDesign.rowEnter(reduceMotion)) {
-        content()
+        SettingsSectionHeader("CALCULATION", colors)
+        SettingsGroup(colors) {
+            SettingsSliderRow(
+                title = "Decimal precision",
+                icon = Icons.Outlined.Numbers,
+                value = settings.decimalPrecision.toString(),
+                valueFloat = settings.decimalPrecision.toFloat(),
+                range = 2f..15f,
+                onChange = { viewModel.setPrecision(it) },
+                description = "Decimal precision ${settings.decimalPrecision}",
+                colors = colors,
+            )
+            SettingsInsetDivider(colors)
+            SettingsSliderRow(
+                title = "History size",
+                icon = Icons.Outlined.History,
+                value = if (settings.historySize == 0) "Off" else settings.historySize.toString(),
+                valueFloat = settings.historySize.toFloat(),
+                range = 0f..200f,
+                onChange = { viewModel.setHistorySize(it) },
+                description = "History size ${settings.historySize}",
+                colors = colors,
+            )
+        }
+
+        SettingsSectionHeader("ABOUT", colors)
+        SettingsGroup(colors) {
+            SettingsInfoRow("Kalc", "Private calculator — no ads, no trackers", Icons.Outlined.Info, colors)
+            SettingsInsetDivider(colors)
+            SettingsInfoRow(
+                "Version",
+                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
+                Icons.Outlined.Info,
+                colors,
+            )
+            SettingsInsetDivider(colors)
+            SettingsInfoRow("Developer", "Kedhar Sairam", Icons.Outlined.Person, colors)
+            SettingsInsetDivider(colors)
+            SettingsInfoRow("License", "MIT — open source", Icons.Outlined.Gavel, colors)
+            SettingsInsetDivider(colors)
+            SettingsInfoRow("Source code", "github.com/kedharsairam/kalc", Icons.Outlined.Code, colors)
+        }
+
+        Text(
+            text = "Kalc ${BuildConfig.VERSION_NAME} · Built with care",
+            style = SettingsType.Footer,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(top = KraftSpacing.Spacing24, start = KraftSpacing.Spacing4),
+        )
     }
 }
 
-/** Shared press feedback: a subtle dip toward [KalcDesign.SheetPressScale], snapped when needed. */
+/** The screen's point of view: an app glyph, its name, its promise and its version. */
 @Composable
-private fun rememberRowPressModifier(
-    interactionSource: MutableInteractionSource,
-    reduceMotion: Boolean,
-): State<Float> {
-    val pressed by interactionSource.collectIsPressedAsState()
-    return animateFloatAsState(
-        targetValue = if (pressed) KalcDesign.SheetPressScale else 1f,
-        animationSpec = KalcDesign.press(reduceMotion),
-        label = "settings row press",
-    )
-}
-
-@Composable
-private fun pressLayer(scale: State<Float>): Modifier = Modifier.graphicsLayer {
-    scaleX = scale.value
-    scaleY = scale.value
-}
-
-@Composable
-private fun SettingsBack(
-    onBack: () -> Unit,
-    colors: ThemeColors,
-    reduceMotion: Boolean,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberRowPressModifier(interactionSource, reduceMotion)
-    IconButton(
-        onClick = onBack,
+private fun IdentityCard(colors: ThemeColors) {
+    // The navigation transition already animates the screen in; the card stays static here.
+    Row(
         modifier = Modifier
-            .size(KraftSpacing.TouchTarget)
-            .padding(start = KraftSpacing.Spacing4)
-            .then(pressLayer(scale))
-            .semantics { contentDescription = "Back" },
-        interactionSource = interactionSource,
+            .fillMaxWidth()
+            .clip(KalcDesign.Card)
+            .background(colors.surface)
+            .border(KraftSpacing.BorderWidth, colors.separator.copy(alpha = 0.5f), KalcDesign.Card)
+            .padding(KraftSpacing.Spacing16),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-            contentDescription = "Back",
-            tint = colors.accentBlue,
-        )
+        Box(
+            modifier = Modifier
+                .size(KraftSpacing.Spacing56)
+                .clip(KalcDesign.Card)
+                .background(colors.accentOrange),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(text = "=", style = SettingsType.IdentityGlyph, color = colors.onAccent)
+        }
+        Spacer(Modifier.width(KraftSpacing.Spacing16))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = "Kalc", style = SettingsType.IdentityName, color = colors.textPrimary)
+            Text(
+                text = "Private calculator — no ads, no trackers",
+                style = SettingsType.IdentityTagline,
+                color = colors.textSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -267,8 +267,7 @@ private fun SettingsSectionHeader(title: String, colors: ThemeColors) {
         style = SettingsType.SectionHeader,
         color = colors.textTertiary,
         modifier = Modifier.padding(
-            start = KraftSpacing.Spacing20,
-            end = KraftSpacing.Spacing20,
+            start = KraftSpacing.Spacing4,
             top = KraftSpacing.Spacing16,
             bottom = KraftSpacing.Spacing8,
         ),
@@ -287,7 +286,6 @@ private fun SettingsGroup(colors: ThemeColors, content: @Composable ColumnScope.
     )
 }
 
-/** Inset divider: the line starts at the title, never at the card edge. */
 @Composable
 private fun SettingsInsetDivider(colors: ThemeColors) {
     HorizontalDivider(
@@ -298,21 +296,44 @@ private fun SettingsInsetDivider(colors: ThemeColors) {
 }
 
 @Composable
-private fun SettingsInfoRow(title: String, subtitle: String, colors: ThemeColors) {
+private fun IconBadge(icon: ImageVector, colors: ThemeColors) {
+    Box(
+        modifier = Modifier
+            .size(KraftSpacing.Spacing32)
+            .clip(KalcDesign.Control)
+            .background(colors.surfaceTertiary),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = colors.textSecondary,
+            modifier = Modifier.size(KraftIconSize.Small),
+        )
+    }
+}
+
+@Composable
+private fun SettingsInfoRow(title: String, subtitle: String, icon: ImageVector, colors: ThemeColors) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = KraftSpacing.Spacing56)
-            .padding(
-                horizontal = KraftSpacing.Spacing16,
-                vertical = KraftSpacing.Spacing8,
-            ),
+            .heightIn(min = KraftSpacing.Spacing64)
+            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        IconBadge(icon, colors)
+        Spacer(Modifier.width(KraftSpacing.Spacing12))
         Column(modifier = Modifier.weight(1f)) {
             Text(text = title, style = SettingsType.RowTitle, color = colors.textPrimary)
             Text(text = subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary)
         }
+        Icon(
+            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+            contentDescription = null,
+            tint = colors.textTertiary,
+            modifier = Modifier.size(KraftIconSize.Medium),
+        )
     }
 }
 
@@ -320,6 +341,7 @@ private fun SettingsInfoRow(title: String, subtitle: String, colors: ThemeColors
 private fun SettingsSwitchRow(
     title: String,
     subtitle: String,
+    icon: ImageVector,
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     colors: ThemeColors,
@@ -327,12 +349,16 @@ private fun SettingsSwitchRow(
 ) {
     val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberRowPressModifier(interactionSource, reduceMotion)
+    val pressed by interactionSource.collectIsPressedAsState()
+    val scale by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (pressed) KalcDesign.SheetPressScale else 1f,
+        animationSpec = KalcDesign.press(reduceMotion),
+        label = "row press",
+    )
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = KraftSpacing.Spacing56)
-            .then(pressLayer(scale))
+            .heightIn(min = KraftSpacing.Spacing64)
             .clickable(
                 interactionSource = interactionSource,
                 indication = null,
@@ -343,22 +369,16 @@ private fun SettingsSwitchRow(
                     onCheckedChange(!checked)
                 },
             )
-            .semantics { contentDescription = title },
+            .semantics { contentDescription = title }
+            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = KraftSpacing.Spacing16,
-                    vertical = KraftSpacing.Spacing8,
-                ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon, colors)
+            Spacer(Modifier.width(KraftSpacing.Spacing12))
             Column(modifier = Modifier.weight(1f)) {
                 Text(text = title, style = SettingsType.RowTitle, color = colors.textPrimary)
                 Text(text = subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary)
             }
-            Spacer(Modifier.width(KraftSpacing.Spacing12))
             Switch(
                 checked = checked,
                 onCheckedChange = {
@@ -367,7 +387,7 @@ private fun SettingsSwitchRow(
                 },
                 colors = SwitchDefaults.colors(
                     checkedThumbColor = colors.onAccent,
-                    checkedTrackColor = colors.accentBlue,
+                    checkedTrackColor = colors.accentOrange,
                     uncheckedThumbColor = colors.onAccent,
                     uncheckedTrackColor = colors.surfaceTertiary,
                 ),
@@ -379,11 +399,11 @@ private fun SettingsSwitchRow(
 @Composable
 private fun SettingsSliderRow(
     title: String,
+    icon: ImageVector,
     value: String,
     valueFloat: Float,
     range: ClosedFloatingPointRange<Float>,
-    steps: Int,
-    onChange: (Float) -> Unit,
+    onChange: (Int) -> Unit,
     description: String,
     colors: ThemeColors,
 ) {
@@ -391,33 +411,42 @@ private fun SettingsSliderRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = KraftSpacing.Spacing16,
-                vertical = KraftSpacing.Spacing12,
-            ),
+            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing12),
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            Text(text = title, style = SettingsType.RowTitle, color = colors.textPrimary)
-            Text(text = value, style = SettingsType.RowValue, color = colors.textTertiary)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconBadge(icon, colors)
+            Spacer(Modifier.width(KraftSpacing.Spacing12))
+            Text(
+                text = title,
+                style = SettingsType.RowTitle,
+                color = colors.textPrimary,
+                modifier = Modifier.weight(1f),
+            )
+            Box(
+                modifier = Modifier
+                    .clip(KalcDesign.Control)
+                    .background(colors.surfaceTertiary)
+                    .padding(horizontal = KraftSpacing.Spacing8, vertical = KraftSpacing.Spacing4),
+            ) {
+                Text(text = value, style = SettingsType.RowValue, color = colors.textSecondary)
+            }
         }
-        Spacer(Modifier.height(KraftSpacing.Spacing4))
+        Spacer(Modifier.height(KraftSpacing.Spacing8))
         Slider(
             value = valueFloat,
-            onValueChange = onChange,
+            onValueChange = { onChange(it.roundToInt()) },
             valueRange = range,
-            steps = steps,
+            steps = 0,
             colors = SliderDefaults.colors(
-                thumbColor = colors.accentBlue,
-                activeTrackColor = colors.accentBlue,
+                thumbColor = colors.accentOrange,
+                activeTrackColor = colors.accentOrange,
                 inactiveTrackColor = colors.surfaceTertiary,
             ),
             onValueChangeFinished = {
                 haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
             },
             modifier = Modifier
+                .fillMaxWidth()
                 .heightIn(min = KraftSpacing.TouchTarget)
                 .semantics { contentDescription = description },
         )

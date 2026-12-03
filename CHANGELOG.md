@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- Tools is now a full screen pushed onto the navigation stack, not a bottom sheet. Settings pushes
+  and pops on the same stack; only History remains a transient sheet.
+- Settings rebuilt with an app identity card, uppercase grouped sections, icon badges, disclosure
+  chevrons, a neutral switch, and dot-free value-pill sliders.
+- History gained Apple-style date grouping (Today / Yesterday / date) with section headers.
+- Tools rebuilt as a full screen with a large title and a neutral segmented control.
+
+
 - Full presentation-layer rewrite from scratch. Every screen was rebuilt against one shared design
   contract (`KalcDesign`): circular calculator keys with spring press feedback and haptics, a large
   readout with animated value changes, and iOS-style push/pop transitions into Settings.

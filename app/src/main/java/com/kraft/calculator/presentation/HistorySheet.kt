@@ -114,6 +114,12 @@ private object HistoryType {
         fontFeatureSettings = "tnum",
     )
     val Time = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Caption1)
+    val Section = TextStyle(
+        fontFamily = KalcFontFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = KraftTypeScale.Caption1,
+        letterSpacing = androidx.compose.ui.unit.TextUnit.Unspecified,
+    )
     val EmptyTitle = TextStyle(
         fontFamily = KalcFontFamily,
         fontWeight = FontWeight.SemiBold,
@@ -130,6 +136,34 @@ private object HistoryType {
         fontWeight = FontWeight.SemiBold,
         fontSize = KraftTypeScale.Footnote,
     )
+}
+
+/** One row in the grouped history list: a date section header or a calculation. */
+private sealed interface HistoryRow {
+    data class Section(val label: String) : HistoryRow
+    data class Entry(val entry: CalculationEntry) : HistoryRow
+}
+
+private fun groupByDay(history: List<CalculationEntry>): List<HistoryRow> {
+    val rows = mutableListOf<HistoryRow>()
+    var lastLabel: String? = null
+    for (entry in history.sortedByDescending { it.timestamp }) {
+        val label = dayLabel(entry.timestamp)
+        if (label != lastLabel) {
+            rows += HistoryRow.Section(label)
+            lastLabel = label
+        }
+        rows += HistoryRow.Entry(entry)
+    }
+    return rows
+}
+
+private fun dayLabel(timestamp: Long): String {
+    val now = System.currentTimeMillis()
+    val days = TimeUnit.MILLISECONDS.toDays(now - timestamp)
+    if (days <= 0) return "TODAY"
+    if (days == 1L) return "YESTERDAY"
+    return SimpleDateFormat("MMM d", Locale.getDefault()).format(Date(timestamp)).uppercase(Locale.getDefault())
 }
 
 /**
@@ -169,6 +203,7 @@ fun HistorySheet(
             )
         }
 
+        val groupedRows = remember(history) { groupByDay(history) }
         AnimatedContent(
             targetState = history.isEmpty(),
             transitionSpec = {
@@ -188,20 +223,28 @@ fun HistorySheet(
                     verticalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing8),
                 ) {
                     items(
-                        items = history,
-                        key = { "${it.timestamp}_${it.expression.hashCode()}" },
-                    ) { entry ->
-                        HistoryEntryRow(
-                            entry = entry,
-                            onSelect = { onSelectEntry(entry) },
-                            onDelete = {
-                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onDeleteEntry(entry.timestamp)
-                            },
-                            colors = colors,
-                            reduceMotion = reduceMotion,
-                            modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
-                        )
+                        items = groupedRows,
+                        key = { row ->
+                            when (row) {
+                                is HistoryRow.Section -> "section_${row.label}"
+                                is HistoryRow.Entry -> "${row.entry.timestamp}_${row.entry.expression.hashCode()}"
+                            }
+                        },
+                    ) { row ->
+                        when (row) {
+                            is HistoryRow.Section -> HistorySectionHeader(row.label, colors)
+                            is HistoryRow.Entry -> HistoryEntryRow(
+                                entry = row.entry,
+                                onSelect = { onSelectEntry(row.entry) },
+                                onDelete = {
+                                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    onDeleteEntry(row.entry.timestamp)
+                                },
+                                colors = colors,
+                                reduceMotion = reduceMotion,
+                                modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
+                            )
+                        }
                     }
                 }
             }
@@ -277,6 +320,20 @@ private fun HistoryHeader(
             }
         }
     }
+}
+
+@Composable
+private fun HistorySectionHeader(label: String, colors: ThemeColors) {
+    Text(
+        text = label,
+        style = HistoryType.Section,
+        color = colors.textTertiary,
+        modifier = Modifier.padding(
+            start = KraftSpacing.Spacing4,
+            top = KraftSpacing.Spacing12,
+            bottom = KraftSpacing.Spacing4,
+        ),
+    )
 }
 
 @Composable

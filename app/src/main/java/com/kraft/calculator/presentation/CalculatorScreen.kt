@@ -25,6 +25,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import com.kraft.calculator.domain.AngleMode
 import com.kraft.calculator.domain.CalculatorMode
+import com.kraft.calculator.domain.CalculatorState
 import com.kraft.calculator.ui.theme.DisplayFontSizes
 import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.LocalThemeColors
@@ -35,6 +36,9 @@ import com.kraft.ui.tokens.KraftSpacing
 
 private const val DISPLAY_WEIGHT = 0.32f
 private const val KEYPAD_WEIGHT = 0.68f
+
+/** Full screens push onto a navigation stack. History stays a transient sheet. */
+private enum class KalcRoute { CALCULATOR, TOOLS, SETTINGS }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -48,54 +52,44 @@ fun CalculatorScreen(
     val activeColors: ThemeColors = colors ?: LocalThemeColors.current
     val reduceMotion = rememberReduceMotion()
 
-    var showSettings by remember { mutableStateOf(false) }
-    var showConverter by remember { mutableStateOf(false) }
+    var route by remember { mutableStateOf(KalcRoute.CALCULATOR) }
     var showHistory by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
 
-    BackHandler(enabled = showSettings || showConverter || showHistory || showMenu) {
+    BackHandler(enabled = showMenu || showHistory || route != KalcRoute.CALCULATOR) {
         when {
             showMenu -> showMenu = false
-            showSettings -> showSettings = false
-            showConverter -> showConverter = false
             showHistory -> showHistory = false
+            route != KalcRoute.CALCULATOR -> route = KalcRoute.CALCULATOR
         }
     }
 
     Box(modifier = modifier.fillMaxSize()) {
         AnimatedContent(
-            targetState = showSettings,
+            targetState = route,
             transitionSpec = {
-                if (targetState) {
-                    KalcDesign.pushEnter(reduceMotion) togetherWith KalcDesign.pushExit(reduceMotion)
-                } else {
+                if (targetState == KalcRoute.CALCULATOR) {
                     KalcDesign.popEnter(reduceMotion) togetherWith KalcDesign.popExit(reduceMotion)
+                } else {
+                    KalcDesign.pushEnter(reduceMotion) togetherWith KalcDesign.pushExit(reduceMotion)
                 }
             },
-            label = "SettingsNavigation",
-        ) { settingsVisible ->
-            if (settingsVisible) {
-                SettingsScreen(
-                    viewModel = viewModel,
-                    onBack = { showSettings = false },
-                    colors = activeColors,
-                )
-            } else {
-                CalculatorHome(
+            label = "Navigation",
+        ) { current ->
+            when (current) {
+                KalcRoute.CALCULATOR -> CalculatorHome(
                     state = state,
                     settings = settings,
                     colors = activeColors,
                     snackbarHostState = snackbarHostState,
                     onButton = viewModel::onButtonPressed,
-                    onSettings = { showSettings = true },
-                    onTools = { showConverter = true },
+                    onTools = { route = KalcRoute.TOOLS },
+                    onSettings = { route = KalcRoute.SETTINGS },
                     onHistory = { showHistory = true },
-                    showConverter = showConverter,
                     showHistory = showHistory,
                     sheetState = sheetState,
-                    onDismissConverter = { showConverter = false },
                     onDismissHistory = { showHistory = false },
                     onSelectEntry = { entry ->
                         viewModel.loadExpression(entry.expression)
@@ -104,6 +98,15 @@ fun CalculatorScreen(
                     onClearHistory = viewModel::clearHistory,
                     onDeleteEntry = viewModel::deleteHistoryEntry,
                 )
+                KalcRoute.TOOLS -> ConverterScreen(
+                    onBack = { route = KalcRoute.CALCULATOR },
+                    colors = activeColors,
+                )
+                KalcRoute.SETTINGS -> SettingsScreen(
+                    viewModel = viewModel,
+                    onBack = { route = KalcRoute.CALCULATOR },
+                    colors = activeColors,
+                )
             }
         }
 
@@ -111,25 +114,22 @@ fun CalculatorScreen(
             hostState = snackbarHostState,
             modifier = Modifier.align(Alignment.BottomCenter),
         )
-
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalculatorHome(
-    state: com.kraft.calculator.domain.CalculatorState,
+    state: CalculatorState,
     settings: com.kraft.calculator.data.AppSettings,
     colors: ThemeColors,
     snackbarHostState: SnackbarHostState,
     onButton: (String) -> Unit,
-    onSettings: () -> Unit,
     onTools: () -> Unit,
+    onSettings: () -> Unit,
     onHistory: () -> Unit,
-    showConverter: Boolean,
     showHistory: Boolean,
     sheetState: SheetState,
-    onDismissConverter: () -> Unit,
     onDismissHistory: () -> Unit,
     onSelectEntry: (com.kraft.calculator.domain.CalculationEntry) -> Unit,
     onClearHistory: () -> Unit,
@@ -270,21 +270,6 @@ private fun CalculatorHome(
                         )
                     }
                 }
-            }
-        }
-
-        if (showConverter) {
-            ModalBottomSheet(
-                onDismissRequest = onDismissConverter,
-                sheetState = sheetState,
-                containerColor = colors.surface,
-                shape = KalcDesign.Sheet,
-            ) {
-                ConverterScreen(
-                    onBack = onDismissConverter,
-                    colors = colors,
-                    embedded = true,
-                )
             }
         }
 
