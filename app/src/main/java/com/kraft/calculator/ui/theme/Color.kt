@@ -21,6 +21,13 @@ val AccentPurpleDark = Color(0xFFBF5AF2)
 val EqualsGreen = Color(0xFF34C759)
 val EqualsGreenDark = Color(0xFF30D158)
 
+
+// Light-theme accessible variants for small key labels (4.5:1 on #F2F2F7).
+val AccentOrangeLight = Color(0xFF9A4B00)
+val AccentPurpleLight = Color(0xFF7B3FA0)
+val AccentRedLight = Color(0xFFC62828)
+val DarkOnGreen = Color(0xFF0A1F0A)
+
 // -- AMOLED dark variant (dark grey instead of pure black) --
 val BackgroundDarkGrey = Color(0xFF121212)
 val SurfaceDarkGrey = Color(0xFF1E1E1E)

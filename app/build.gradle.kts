@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -21,6 +23,27 @@ android {
         buildConfig = true
     }
 
+    val keystoreProperties = Properties().apply {
+        val file = rootProject.file("keystore.properties")
+        if (file.exists()) file.inputStream().use { load(it) }
+    }
+    val storeFile = keystoreProperties.getProperty("storeFile")
+    val storePassword = keystoreProperties.getProperty("storePassword")
+    val keyAlias = keystoreProperties.getProperty("keyAlias")
+    val keyPassword = keystoreProperties.getProperty("keyPassword")
+    val hasReleaseSigning = listOf(storeFile, storePassword, keyAlias, keyPassword).all { !it.isNullOrBlank() }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                this.storeFile = rootProject.file(storeFile!!)
+                this.storePassword = storePassword!!
+                this.keyAlias = keyAlias!!
+                this.keyPassword = keyPassword!!
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
@@ -29,10 +52,7 @@ android {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            // Sign with the debug keystore so CI-built release APKs are
-            // directly installable. Replace with a real signing config
-            // before publishing to the Play Store.
-            signingConfig = signingConfigs.getByName("debug")
+            signingConfig = if (hasReleaseSigning) signingConfigs.getByName("release") else null
         }
     }
 
@@ -44,6 +64,14 @@ android {
     kotlin {
         compilerOptions {
             jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+        }
+    }
+
+    project.tasks.matching { it.name == "assembleRelease" }.configureEach {
+        doFirst {
+            if (!hasReleaseSigning) {
+                throw GradleException("Release signing is required: add keystore.properties or CI secrets")
+            }
         }
     }
 
@@ -66,7 +94,7 @@ dependencies {
     implementation("androidx.activity:activity-compose:1.11.0")
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-graphics")
-    implementation("androidx.compose.ui:ui-tooling-preview")
+    debugImplementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
     implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.9.0")
@@ -76,11 +104,12 @@ dependencies {
     implementation("androidx.room:room-ktx:2.7.2")
     ksp("androidx.room:room-compiler:2.7.2")
     implementation("androidx.glance:glance-appwidget:1.1.1")
-    implementation("androidx.security:security-crypto:1.1.0")
 
     // Kraft Foundation — composite build, substituted in settings.gradle.kts.
     implementation("com.kraft:kraft-ui")
     implementation("com.kraft:kraft-core")
 
     testImplementation("junit:junit:4.13.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
 }

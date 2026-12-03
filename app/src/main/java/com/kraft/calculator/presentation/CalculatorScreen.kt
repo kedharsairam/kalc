@@ -1,7 +1,6 @@
 package com.kraft.calculator.presentation
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -19,13 +18,13 @@ import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.activity.compose.BackHandler
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.kraft.calculator.domain.CalculatorMode
-import com.kraft.calculator.ui.theme.KraftThemeColors
+import com.kraft.calculator.ui.theme.LocalThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
-import com.kraft.calculator.data.AppTheme
 import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftRadius
 
@@ -38,18 +37,20 @@ fun CalculatorScreen(
 ) {
     val state by viewModel.state.collectAsState()
     val settings by viewModel.settings.collectAsState(initial = com.kraft.calculator.data.AppSettings())
-    // Theme resolved from settings (SYSTEM → follows system dark mode)
-    val activeColors: ThemeColors = when (settings.theme) {
-        AppTheme.SYSTEM -> if (isSystemInDarkTheme()) KraftThemeColors.dark else KraftThemeColors.light
-        AppTheme.LIGHT -> KraftThemeColors.light
-        AppTheme.DARK -> KraftThemeColors.dark
-        AppTheme.AMOLED -> KraftThemeColors.amoledGrey
-    }
+    val activeColors: ThemeColors = colors ?: LocalThemeColors.current
     var showSettings by remember { mutableStateOf(false) }
     var showConverter by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var showHistory by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
+
+    BackHandler(enabled = showSettings || showConverter || showHistory) {
+        when {
+            showSettings -> showSettings = false
+            showConverter -> showConverter = false
+            showHistory -> showHistory = false
+        }
+    }
 
     if (showSettings) {
         SettingsScreen(
@@ -147,11 +148,14 @@ fun CalculatorScreen(
         snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         modifier = modifier,
     ) { padding ->
-        Column(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
         ) {
+        // Both modes use the natural keypad height; the display absorbs the remaining space.
+        val keypadHeight = KeypadSizing.scientificTotalHeight(maxWidth)
+        Column(Modifier.fillMaxSize()) {
             CalculatorDisplay(
                 expression = state.expression,
                 result = state.result,
@@ -179,10 +183,12 @@ fun CalculatorScreen(
                 when (state.mode) {
                     CalculatorMode.BASIC -> BasicKeypad(
                         onButtonPressed = viewModel::onButtonPressed,
+                        keypadHeight = keypadHeight,
                         colors = activeColors,
                     )
                     CalculatorMode.SCIENTIFIC -> ScientificKeypad(
                         onButtonPressed = viewModel::onButtonPressed,
+                        keypadHeight = keypadHeight,
                         angleMode = state.angleMode,
                         isSecondMode = state.isSecondMode,
                         isAlphaMode = state.isAlphaMode,
@@ -193,6 +199,7 @@ fun CalculatorScreen(
                     )
                 }
             }
+        }
         }
     }
 }

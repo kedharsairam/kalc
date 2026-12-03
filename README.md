@@ -30,7 +30,7 @@ A calculator that keeps its own business. Scientific functions, variables, nine 
 
 No accounts. No network access. No analytics. No trackers.
 
-History is stored on-device with backup excluded, and it is **encrypted at rest**: every field is sealed with AES-256-GCM under a Keystore-backed master key — hardware-backed where the device has it — with a fresh 12-byte IV per field. Tapping a history row to reuse it decrypts on the spot; the plaintext is never written to disk.
+History is stored on-device with backup excluded, and it is **encrypted at rest**: every field is sealed with AES-256-GCM under a dedicated AndroidKeystore key — hardware-backed where the device has it — with a Keystore-generated 12-byte IV per field. Tapping a history row to reuse it decrypts on the spot; the plaintext is never written to disk.
 
 Full detail in [PRIVACY.md](PRIVACY.md).
 

@@ -80,6 +80,7 @@ fun ConverterScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
+                            .heightIn(min = KraftSpacing.TouchTarget)
                             .clip(RoundedCornerShape(KraftRadius.Small))
                             .background(if (selected) colors.accentBlue else androidx.compose.ui.graphics.Color.Transparent)
                             .padding(vertical = KraftSpacing.Spacing8)

@@ -21,7 +21,7 @@ object CalculatorEngine {
     // Constants
     // ---------------------------------------------------------------------------
     private val binaryOps = mapOf(
-        "+" to 2, "−" to 2, "×" to 3, "÷" to 3, "%" to 3, "^" to 4, "√" to 4
+        "+" to 2, "−" to 2, "×" to 3, "÷" to 3, "^" to 4, "√" to 4
     )
     private val rightAssocOps = setOf("^", "√")
     private val unaryPrefixOps = setOf(
@@ -67,14 +67,16 @@ object CalculatorEngine {
         if (expression.isEmpty()) return expression
 
         var open = 0
+        val kept = StringBuilder()
         for (ch in expression) {
             when (ch) {
-                '(' -> open++
-                ')' -> open--
+                '(' -> { open++; kept.append(ch) }
+                ')' -> if (open > 0) { open--; kept.append(ch) }
+                else -> kept.append(ch)
             }
         }
 
-        var result = expression
+        var result = kept.toString()
         repeat(open) { result += ")" }
 
         while (result.isNotEmpty() && isOperatorChar(result.last())) {
@@ -254,7 +256,7 @@ object CalculatorEngine {
                 // Normalize hyphen to unicode minus for consistent handling
                 val minusOp = "−"
                 if (!lastWasOperand()) {
-                    tokens.add(Token(TokenType.PREFIX_OP, "−"))
+                    tokens.add(Token(TokenType.PREFIX_OP, "−", precedence = 3))
                 } else {
                     tokens.add(Token(TokenType.BINARY_OP, "−", precedence = 2))
                 }
@@ -276,15 +278,22 @@ object CalculatorEngine {
                 continue
             }
 
-            // Binary operators: +, ×, ÷, ^, %
-            if (ch == '+' || ch == '×' || ch == '÷' || ch == '%' || ch == '^') {
-                if (lastWasOperand()) {
-                    tokens.add(Token(
-                        TokenType.BINARY_OP, ch.toString(),
-                        precedence = binaryOps[ch.toString()] ?: 2,
-                        isRightAssociative = rightAssocOps.contains(ch.toString())
-                    ))
-                }
+            // Percent is postfix in the engine; the ViewModel handles contextual percent.
+            if (ch == '%') {
+                if (!lastWasOperand()) throw CalculatorException("Syntax Error")
+                tokens.add(Token(TokenType.POSTFIX_OP, "percent"))
+                i++
+                continue
+            }
+
+            // Binary operators: +, ×, ÷, ^
+            if (ch == '+' || ch == '×' || ch == '÷' || ch == '^') {
+                if (!lastWasOperand()) throw CalculatorException("Syntax Error")
+                tokens.add(Token(
+                    TokenType.BINARY_OP, ch.toString(),
+                    precedence = binaryOps[ch.toString()] ?: 2,
+                    isRightAssociative = rightAssocOps.contains(ch.toString())
+                ))
                 i++
                 continue
             }
@@ -342,16 +351,20 @@ object CalculatorEngine {
             when (token.type) {
                 TokenType.NUMBER -> {
                     output.add(token)
-                    // Prefix binds tighter than any binary: pop pending prefixes immediately
-                    // so "-5+3" becomes [5,neg,3,+] not [5,3+,neg]
-                    while (opStack.isNotEmpty() && opStack.last().type == TokenType.PREFIX_OP) {
+                    // Function prefixes bind to the number immediately. Prefix minus stays on the
+                    // stack so it can bind below ^ and postfix but above + and −.
+                    while (opStack.isNotEmpty() && opStack.last().type == TokenType.PREFIX_OP &&
+                        opStack.last().value != "−"
+                    ) {
                         output.add(opStack.removeAt(opStack.lastIndex))
                     }
                 }
                 TokenType.POSTFIX_OP -> output.add(token)
                 TokenType.PREFIX_OP -> opStack.add(token)
                 TokenType.BINARY_OP -> {
-                    while (opStack.isNotEmpty() && opStack.last().type == TokenType.BINARY_OP &&
+                    fun isOp(t: Token) = t.type == TokenType.BINARY_OP ||
+                        (t.type == TokenType.PREFIX_OP && t.value == "−")
+                    while (opStack.isNotEmpty() && isOp(opStack.last()) &&
                         (token.precedence < opStack.last().precedence ||
                                 (token.precedence == opStack.last().precedence && !token.isRightAssociative))
                     ) {
@@ -406,6 +419,7 @@ object CalculatorEngine {
                     stack.add(token.number ?: throw CalculatorException("Syntax Error"))
                 }
                 TokenType.POSTFIX_OP -> {
+                    if (stack.isEmpty()) throw CalculatorException("Syntax Error")
                     val a = stack.removeAt(stack.lastIndex)
                     when (token.value) {
                         "²" -> stack.add(a * a)
@@ -418,10 +432,12 @@ object CalculatorEngine {
                             if (a == 0.0) throw CalculatorException("Cannot divide by zero")
                             stack.add(1.0 / a)
                         }
+                        "percent" -> stack.add(a / 100.0)
                         else -> throw CalculatorException("Unknown op")
                     }
                 }
                 TokenType.BINARY_OP -> {
+                    if (stack.size < 2) throw CalculatorException("Syntax Error")
                     val b = stack.removeAt(stack.lastIndex)
                     val a = stack.removeAt(stack.lastIndex)
                     when (token.value) {
@@ -431,10 +447,6 @@ object CalculatorEngine {
                         "÷" -> {
                             if (b == 0.0) throw CalculatorException("Cannot divide by zero")
                             stack.add(a / b)
-                        }
-                        "%" -> {
-                            if (b == 0.0) throw CalculatorException("Cannot divide by zero")
-                            stack.add(a * b / 100)
                         }
                         "^" -> stack.add(a.pow(b))
                         "√" -> {
@@ -458,6 +470,7 @@ object CalculatorEngine {
                     }
                 }
                 TokenType.PREFIX_OP -> {
+                    if (stack.isEmpty()) throw CalculatorException("Syntax Error")
                     val a = stack.removeAt(stack.lastIndex)
                     when (token.value) {
                         "−" -> stack.add(-a)
@@ -473,7 +486,7 @@ object CalculatorEngine {
                         "cos" -> stack.add(cos(toRadians(a)))
                         "tan" -> {
                             val angle = toRadians(a)
-                            if ((angle % PI - PI / 2).absoluteValue < 1e-12 && (angle % PI).absoluteValue > 1e-12)
+                            if (cos(angle).absoluteValue < 1e-12)
                                 throw CalculatorException("Domain Error")
                             stack.add(tan(angle))
                         }
@@ -510,13 +523,16 @@ object CalculatorEngine {
                         "sinh" -> stack.add((exp(a) - exp(-a)) / 2)
                         "cosh" -> stack.add((exp(a) + exp(-a)) / 2)
                         "tanh" -> {
-                            val ex = exp(2 * a)
-                            stack.add((ex - 1) / (ex + 1))
+                            val e = exp(-2.0 * a.absoluteValue)
+                            val t = (1 - e) / (1 + e)
+                            stack.add(if (a < 0) -t else t)
                         }
-                        "sinh⁻¹" -> stack.add(ln(a + sqrt(a * a + 1)))
+                        "sinh⁻¹" -> stack.add(
+                            if (a >= 0) ln(a + hypot(a, 1.0)) else -ln(-a + hypot(a, 1.0))
+                        )
                         "cosh⁻¹" -> {
                             if (a < 1) throw CalculatorException("Domain Error")
-                            stack.add(ln(a + sqrt(a * a - 1)))
+                            stack.add(ln(a + hypot(a, 1.0)))
                         }
                         "tanh⁻¹" -> {
                             if (a <= -1 || a >= 1) throw CalculatorException("Domain Error")
@@ -589,7 +605,7 @@ object CalculatorEngine {
                 "${trimTrailingZeros(mantissa.toString().take(8))}e$exp"
             }
             // Auto-scientific for very large/small
-            (absValue >= 1e10 || (absValue < 1e-10 && absValue > 0)) && absValue != 0.0 -> {
+            (absValue >= 1e10 || (absValue < 1e-6 && absValue > 0)) && absValue != 0.0 -> {
                 val parts = rounded.formatExponential(8)
                 "${trimTrailingZeros(parts.first)}e${parts.second}"
             }

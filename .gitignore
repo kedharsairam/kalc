@@ -24,3 +24,6 @@ Thumbs.db
 
 # Logs
 *.log
+
+# Local release signing config (never commit)
+keystore.properties

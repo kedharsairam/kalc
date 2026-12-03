@@ -2,17 +2,19 @@ package com.kraft.calculator.presentation
 
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.kraft.ui.tokens.KraftSpacing
 
-/// Shared sizing logic so Basic and Scientific keypads have the same total height,
-/// keeping the display area stable when switching modes.
+/** One shared height budget for both keypads, so switching modes never moves the display. */
+data class KeypadMetrics(
+    val basicRowHeight: Dp,
+    val functionRowHeight: Dp,
+    val numberRowHeight: Dp,
+)
+
 object KeypadSizing {
-
-    // Basic keypad constants
     private const val BASIC_COLS = 4
-    private const val BASIC_GAP = 8
     private const val BASIC_ROWS = 5
-
-    // Scientific keypad constants
+    private const val BASIC_GAP = 8
     private const val SCI_COLS = 5
     private const val SCI_GAP = 6
     private const val SCI_SECTION_GAP = 12
@@ -20,34 +22,36 @@ object KeypadSizing {
     private const val SCI_FUNCTION_ROWS = 5
     private const val SCI_NUMBER_ROWS = 4
 
-    /// Total height of the scientific keypad for a given available width.
+    private fun scientificGaps(): Dp =
+        SCI_GAP.dp * ((SCI_FUNCTION_ROWS - 1) + (SCI_NUMBER_ROWS - 1)) +
+            (SCI_SECTION_GAP - SCI_GAP).dp + SCI_BOTTOM_GAP.dp
+
+    /** Natural height at a given width, before any height constraint. */
     fun scientificTotalHeight(availableWidth: Dp): Dp {
         val btnW = (availableWidth - SCI_GAP.dp * (SCI_COLS + 1)) / SCI_COLS
         if (btnW <= 0.dp) return 0.dp
-
-        val functionBtnH = btnW * 0.5f
-        val numberBtnH = btnW * 0.8f
-
-        // Gaps: (5 func rows → 4 gaps) + (4 number rows → 3 gaps) = 7 regular gaps
-        val regularGaps = (SCI_FUNCTION_ROWS - 1) + (SCI_NUMBER_ROWS - 1)
-        return functionBtnH * SCI_FUNCTION_ROWS +
-                numberBtnH * SCI_NUMBER_ROWS +
-                SCI_GAP.dp * regularGaps +
-                (SCI_SECTION_GAP - SCI_GAP).dp +
-                SCI_BOTTOM_GAP.dp
+        val func = maxOf(btnW * 0.5f, KraftSpacing.TouchTarget)
+        val num = maxOf(btnW * 0.8f, KraftSpacing.Spacing48)
+        return func * SCI_FUNCTION_ROWS + num * SCI_NUMBER_ROWS + scientificGaps()
     }
 
-    /// Row height for the basic keypad so its total matches the scientific keypad's.
-    fun basicRowHeight(availableWidth: Dp): Dp {
-        val total = scientificTotalHeight(availableWidth)
-        if (total <= 0.dp) return 0.dp
-
-        val gaps = BASIC_GAP.dp * (BASIC_ROWS - 1) + BASIC_GAP.dp // vertical gaps + bottom
-        return (total - gaps) / BASIC_ROWS
-    }
-
-    /// Basic keypad button width for a given available width.
-    fun basicButtonWidth(availableWidth: Dp): Dp {
-        return (availableWidth - BASIC_GAP.dp * (BASIC_COLS + 1)) / BASIC_COLS
+    /** Row heights that fit [availableHeight] while keeping both modes identical. */
+    fun metrics(availableWidth: Dp, availableHeight: Dp): KeypadMetrics {
+        val btnW = (availableWidth - SCI_GAP.dp * (SCI_COLS + 1)) / SCI_COLS
+        var func = if (btnW > 0.dp) maxOf(btnW * 0.5f, KraftSpacing.TouchTarget) else KraftSpacing.TouchTarget
+        var num = if (btnW > 0.dp) maxOf(btnW * 0.8f, KraftSpacing.Spacing48) else KraftSpacing.Spacing48
+        val targetContent = (availableHeight - scientificGaps()).coerceAtLeast(KraftSpacing.Spacing2 / 2)
+        val naturalContent = func * SCI_FUNCTION_ROWS + num * SCI_NUMBER_ROWS
+        if (naturalContent > targetContent) {
+            val scale = targetContent / naturalContent
+            func *= scale
+            num *= scale
+        }
+        // Basic rows are derived from the *actual* scientific height after floors, so both modes
+        // occupy exactly the same vertical space even when row floors prevent full scaling.
+        val actualSciHeight = func * SCI_FUNCTION_ROWS + num * SCI_NUMBER_ROWS + scientificGaps()
+        val basicGaps = BASIC_GAP.dp * (BASIC_ROWS - 1) + BASIC_GAP.dp
+        val basicRow = ((actualSciHeight - basicGaps) / BASIC_ROWS).coerceAtLeast(KraftSpacing.Spacing2 / 2)
+        return KeypadMetrics(basicRow, func, num)
     }
 }

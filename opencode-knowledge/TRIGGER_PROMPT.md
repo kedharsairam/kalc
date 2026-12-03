@@ -9,7 +9,7 @@
 #
 # HOW TO USE: Read each file below. When done, you will know:
 #  - The Kraft Standards framework (6 documents)
-#  - The full Kalc v2.2.0 audit results (score 83/100)
+#  - The current Kalc audit results in AUDIT-2026-12-03.md
 #  - What was fixed in this session (P0, P1, P2 issues)
 #  - What remains to be done (visual redesign phase)
 #  - The user's preferences and working style
@@ -33,7 +33,7 @@
 #         - Scoring across 5 dimensions (Architecture, Code Quality, Design, Principles, Checklist)
 #         - All issues identified (P0 critical, P1 high, P2 medium, P3 low)
 #         - What was fixed in this session vs what remains
-#         - Executive summary with overall score 83/100
+#         - Executive summary with the adapted current score
 
 # STEP 4: Read the privacy policy
 #   File: PRIVACY.md

@@ -58,7 +58,7 @@ object UnitConverter {
         ConverterUnit("Gallons (US)", "gal", 3.785411784),
         ConverterUnit("Quarts (US)", "qt", 0.946352946),
         ConverterUnit("Pints (US)", "pt", 0.473176473),
-        ConverterUnit("Cups (US)", "cup", 0.24),
+        ConverterUnit("Cups (US)", "cup", 0.2365882365),
         ConverterUnit("Fluid oz (US)", "fl oz", 0.0295735295625),
     )
 

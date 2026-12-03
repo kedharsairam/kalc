@@ -222,6 +222,7 @@ fun CalculatorDisplay(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .fillMaxWidth()
+                        .horizontalScroll(rememberScrollState())
                         .padding(top = KraftSpacing.Spacing6)
                         .combinedClickable(
                             onClick = {},
@@ -379,11 +380,7 @@ private fun MiniBadge(label: String, bg: androidx.compose.ui.graphics.Color, fg:
             .padding(start = KraftSpacing.Spacing4)
             .background(
                 color = bg,
-                // A 4dp corner on a badge this small. The shared radius scale has no 4 —
-                // its smallest steps are 2.5 (a drag handle) and 8 — and inventing a shared
-                // token for one badge in one app is how a scale bloats. If a second app
-                // needs 4, the token gets added then; that is the foundation's own rule.
-                shape = RoundedCornerShape(4.dp), // @kraft-lint-ignore spacing.no-raw-dp — one badge, no shared 4-radius
+                shape = RoundedCornerShape(KraftSpacing.Spacing4)
             )
             .padding(horizontal = KraftSpacing.Spacing4, vertical = KraftSpacing.Spacing2),
     ) {
@@ -392,7 +389,6 @@ private fun MiniBadge(label: String, bg: androidx.compose.ui.graphics.Color, fg:
             fontSize = DisplayFontSizes.badge,
             fontWeight = FontWeight.SemiBold,
             color = fg,
-            letterSpacing = 0.3.sp, // @kraft-lint-ignore type.no-raw-sp — badge caps tracking, no shared token fits
         )
     }
 }

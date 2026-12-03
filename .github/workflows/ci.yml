@@ -36,6 +36,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: kedharsairam/kraft-foundation
+          ref: 8f5eb201067a9e954b456785ac7515096e4c7550
           path: kraft-foundation
 
       - name: Set up JDK 21

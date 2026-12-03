@@ -62,7 +62,7 @@ val HistoryRationale = TextStyle(fontSize = 14.sp, lineHeight = 20.sp)
 
 /** Minimum height for the display column. Ensures the display area never collapses. */
 object DisplayMinHeight {
-  val minHeight = 180.dp
+  val minHeight = 96.dp
 }
 
 /**

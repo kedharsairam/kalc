@@ -1,6 +1,8 @@
 package com.kraft.calculator.domain
 
-import kotlin.math.pow
+import java.lang.Math.expm1
+import java.lang.Math.log1p
+import kotlin.math.abs
 
 data class EmiResult(
     val emi: Double,
@@ -24,14 +26,17 @@ object FinanceCalculators {
      * EMI = P * r * (1+r)^n / ((1+r)^n - 1), r = annual%/12.
      */
     fun emi(principal: Double, annualRatePct: Double, months: Int): EmiResult {
-        require(principal >= 0 && months > 0)
-        if (annualRatePct <= 0) {
+        require(principal >= 0 && principal.isFinite() && months > 0)
+        require(annualRatePct.isFinite())
+        val r = annualRatePct / 100.0 / 12.0
+        if (abs(r) < 1e-12) {
             val emi = principal / months
             return EmiResult(emi, 0.0, principal)
         }
-        val r = annualRatePct / 100.0 / 12.0
-        val factor = (1 + r).pow(months)
-        val emi = principal * r * factor / (factor - 1)
+        // Stable form: P*r / -expm1(-n*log1p(r)) avoids factor overflow and cancellation.
+        val denominator = -expm1(-months * log1p(r))
+        val emi = principal * r / denominator
+        require(emi.isFinite()) { "EMI is out of range" }
         val total = emi * months
         return EmiResult(emi, total - principal, total)
     }
@@ -48,7 +53,7 @@ object FinanceCalculators {
         isForward: Boolean = true,
         intraState: Boolean = true,
     ): GstResult {
-        require(amount >= 0 && ratePct >= 0)
+        require(amount >= 0 && amount.isFinite() && ratePct >= 0 && ratePct.isFinite())
         val (net, tax, gross) = if (isForward) {
             val t = amount * ratePct / 100.0
             Triple(amount, t, amount + t)

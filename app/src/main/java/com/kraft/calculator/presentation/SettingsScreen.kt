@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -70,7 +71,7 @@ fun SettingsScreen(
             // Theme
             SettingsSectionHeader(title = "Appearance", colors = colors)
             SettingsGroup(colors = colors) {
-                Row(
+                FlowRow(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(
@@ -80,16 +81,17 @@ fun SettingsScreen(
                     horizontalArrangement = Arrangement.SpaceEvenly,
                 ) {
                     val themeOptions = listOf(
-                        "System" to 0,
-                        "Dark" to 1,
-                        "Light" to 2,
-                        "Amoled" to 3,
+                        "System" to AppTheme.SYSTEM,
+                        "Dark" to AppTheme.DARK,
+                        "Light" to AppTheme.LIGHT,
+                        "Amoled" to AppTheme.AMOLED,
                     )
-                    themeOptions.forEach { (label, index) ->
-                        val isSelected = settings.theme.ordinal == index
+                    themeOptions.forEach { (label, theme) ->
+                        val isSelected = settings.theme == theme
                         FilterChip(
+                            modifier = Modifier.heightIn(min = KraftSpacing.TouchTarget),
                             selected = isSelected,
-                            onClick = { viewModel.setTheme(AppTheme.entries[index]) },
+                            onClick = { viewModel.setTheme(theme) },
                             label = { Text(label) },
                             colors = FilterChipDefaults.filterChipColors(
                                 selectedContainerColor = colors.accentBlue,
@@ -186,7 +188,7 @@ fun SettingsScreen(
 private fun SettingsSectionHeader(title: String, colors: ThemeColors) {
     Text(
         text = title.uppercase(),
-        style = MaterialTheme.typography.labelMedium.copy(letterSpacing = 0.8.sp), // @kraft-lint-ignore type.no-raw-sp — uppercase header tracking, twice the shared 0.4
+        style = MaterialTheme.typography.labelMedium,
         color = colors.textTertiary,
         modifier = Modifier.padding(
             start = KraftSpacing.Spacing4,

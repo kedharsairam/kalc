@@ -18,14 +18,14 @@ Kalc stores the following data locally on your device:
 
 ### Calculation History
 - Every calculation you perform is saved locally in a Room database (`kalc_history.db`).
-- History entries are encrypted at rest using AES-256-GCM. The encryption key is stored in the Android KeyStore (`kalc_history_key`), which uses hardware-backed storage when available.
+- History entries are encrypted at rest using AES-256-GCM. The encryption key is stored in the Android KeyStore (`kalc_history_key_v2`), which uses hardware-backed storage when available.
 - Each entry includes the expression, the result, and a timestamp.
 - History is limited to a configurable maximum size (default 50 entries, configurable up to 500).
 - You can clear history at any time from the History panel.
 
 ### Settings
 - Your preferences (vibration toggle, theme selection, decimal precision, history size) are stored locally using Android DataStore (`kalc_settings`).
-- DataStore provides encrypted storage for preferences.
+- DataStore stores preferences locally in a plaintext protobuf file under `files/datastore/`; that file is excluded from backup and device transfer. It is not used for secrets.
 
 ### Legacy Data
 - If you used an earlier version of Kalc that stored history in SharedPreferences, your history is migrated to the encrypted Room database on first launch of v2.0.0+. The legacy SharedPreferences are cleared after migration.
@@ -56,7 +56,7 @@ Kalc requests no permissions beyond what is required to function as a calculator
 
 - History encryption uses AES-256-GCM with a random 12-byte initialization vector per entry.
 - The encryption key is generated and stored in the Android KeyStore, which provides hardware-backed security on supported devices.
-- If encryption fails, entries are stored with a plaintext fallback marker (`plain:` prefix) to preserve data availability. This is a degradation, not a compromise — the data remains on-device and is migrated to encrypted storage on the next successful encryption.
+- Encryption failures are propagated and no history row is written. Legacy `plain:` rows from older builds are re-encrypted on the next launch; plaintext is never written by this version.
 
 ## Updates
 

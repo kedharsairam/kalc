@@ -1,3 +1,7 @@
+> **HISTORICAL — 2026-09-21 audit.** Several claims below were true then and are false now
+> (theme wiring, history crypto, backup rules, CI enforcement, toolchain, score). Current state is
+> recorded in `AUDIT-2026-12-03.md`. History is preserved, not rewritten.
+
 # Kalc Full Audit & Score — 2026-09-21
 
 **App:** Kalc v2.2.0 (versionCode 5)

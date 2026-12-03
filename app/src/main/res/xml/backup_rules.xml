@@ -1,9 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- Exclude calculation history from cloud backup (privacy) -->
+    <!-- History and preferences never leave this device. -->
     <exclude domain="database" path="kalc_history.db"/>
     <exclude domain="database" path="kalc_history.db-journal"/>
     <exclude domain="database" path="kalc_history.db-wal"/>
-    <exclude domain="sharedpref" path="kalc_settings"/>
-    <exclude domain="sharedpref" path="calculator_history"/>
+    <exclude domain="database" path="kalc_history.db-shm"/>
+    <exclude domain="sharedpref" path="kalc_settings.xml"/>
+    <exclude domain="sharedpref" path="calculator_history.xml"/>
+    <exclude domain="file" path="datastore/kalc_settings.preferences_pb"/>
 </full-backup-content>

@@ -9,7 +9,10 @@ import androidx.compose.material.icons.filled.DeleteOutline
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -29,6 +32,7 @@ import java.util.Locale
 import java.util.concurrent.TimeUnit
 import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftRadius
+import com.kraft.ui.motion.rememberReduceMotion
 import com.kraft.calculator.ui.theme.HistoryRationale
 import com.kraft.calculator.ui.theme.DisplayFontSizes
 
@@ -41,6 +45,8 @@ fun HistorySheet(
     modifier: Modifier = Modifier,
     colors: ThemeColors,
 ) {
+    var confirmClear by remember { mutableStateOf(false) }
+    val reduceMotion = rememberReduceMotion()
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -78,7 +84,8 @@ fun HistorySheet(
             }
             if (history.isNotEmpty()) {
                 TextButton(
-                    onClick = onClearAll,
+                    onClick = { confirmClear = true },
+                    modifier = Modifier.heightIn(min = KraftSpacing.TouchTarget),
                     contentPadding = PaddingValues(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
                 ) {
                     Text(
@@ -133,11 +140,26 @@ fun HistorySheet(
                         colors = colors,
                         onSelect = { onSelectEntry(entry) },
                         onDelete = { onDeleteEntry(entry.timestamp) },
-                        modifier = Modifier.animateItem(),
+                        modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
                     )
                 }
             }
         }
+    }
+
+    if (confirmClear) {
+        AlertDialog(
+            onDismissRequest = { confirmClear = false },
+            title = { Text("Clear all history?") },
+            text = { Text("This removes ${history.size} saved calculation${if (history.size == 1) "" else "s"}. This cannot be undone.") },
+            confirmButton = {
+                TextButton(onClick = {
+                    onClearAll()
+                    confirmClear = false
+                }) { Text("Clear", color = colors.accentRed) }
+            },
+            dismissButton = { TextButton(onClick = { confirmClear = false }) { Text("Cancel") } },
+        )
     }
 }
 

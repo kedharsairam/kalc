@@ -2,12 +2,20 @@
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="database" path="kalc_history.db"/>
-        <exclude domain="sharedpref" path="kalc_settings"/>
-        <exclude domain="sharedpref" path="calculator_history"/>
+        <exclude domain="database" path="kalc_history.db-journal"/>
+        <exclude domain="database" path="kalc_history.db-wal"/>
+        <exclude domain="database" path="kalc_history.db-shm"/>
+        <exclude domain="sharedpref" path="kalc_settings.xml"/>
+        <exclude domain="sharedpref" path="calculator_history.xml"/>
+        <exclude domain="file" path="datastore/kalc_settings.preferences_pb"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="kalc_history.db"/>
-        <exclude domain="sharedpref" path="kalc_settings"/>
-        <exclude domain="sharedpref" path="calculator_history"/>
+        <exclude domain="database" path="kalc_history.db-journal"/>
+        <exclude domain="database" path="kalc_history.db-wal"/>
+        <exclude domain="database" path="kalc_history.db-shm"/>
+        <exclude domain="sharedpref" path="kalc_settings.xml"/>
+        <exclude domain="sharedpref" path="calculator_history.xml"/>
+        <exclude domain="file" path="datastore/kalc_settings.preferences_pb"/>
     </device-transfer>
 </data-extraction-rules>

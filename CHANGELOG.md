@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Fixed silent plaintext history fallback: Keystore-owned IVs, fail-closed writes and legacy
+  re-encryption; added instrumented crypto tests and backup-rule tests.
+- Replaced public debug-key release signing with a private keystore and CI secrets; release assets
+  now include SHA-256 checksums.
+- Wired the selected theme through MaterialTheme and fixed the Settings chip mapping; Light mode
+  now actually applies. Added key semantics, Back handling, reduce motion, clear confirmation,
+  touch-target and contrast fixes, and height-driven keypads.
+- Corrected arithmetic defects (unary minus, percent, tan singularities, hyperbolic stability, EMI,
+  US cup, small-value formatting) with regression tests.
+- Made kraft-lint CI rules enforced and pinned the composite-build checkout.
 All notable changes to Kalc are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).

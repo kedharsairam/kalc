@@ -20,6 +20,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.kraft.calculator.ui.theme.AccentOrangeLight
+import com.kraft.calculator.ui.theme.AccentPurpleLight
+import com.kraft.calculator.ui.theme.AccentRedLight
+import com.kraft.calculator.ui.theme.DarkOnGreen
+import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.calculator.ui.theme.CalculatorFontSizes
 import com.kraft.ui.tokens.KraftSpacing
@@ -59,6 +64,7 @@ data class ButtonColors(val background: androidx.compose.ui.graphics.Color, val 
  * and destructive red reserved exclusively for the alpha/variable layer.
  */
 fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeColors): ButtonColors {
+    val isLight = colors == KraftThemeColors.light
     return when (style) {
         CalculatorButtonStyle.NUMBER -> ButtonColors(
             background = colors.surfaceSecondary,
@@ -74,30 +80,30 @@ fun buttonColors(style: CalculatorButtonStyle, isActive: Boolean, colors: ThemeC
         )
         CalculatorButtonStyle.EQUALS -> ButtonColors(
             background = colors.accentEquals,
-            foreground = androidx.compose.ui.graphics.Color.White,
+            foreground = DarkOnGreen,
         )
         CalculatorButtonStyle.SCIENTIFIC -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = colors.accentOrange,
+            foreground = if (isLight) AccentOrangeLight else colors.accentOrange,
         )
         CalculatorButtonStyle.MEMORY -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = colors.accentPurple,
+            foreground = if (isLight) AccentPurpleLight else colors.accentPurple,
         )
         CalculatorButtonStyle.TOGGLE -> if (isActive) ButtonColors(
             background = colors.accentGreen,
-            foreground = androidx.compose.ui.graphics.Color.White,
+            foreground = DarkOnGreen,
         ) else ButtonColors(
             background = colors.surfaceTertiary,
             foreground = colors.textTertiary,
         )
         CalculatorButtonStyle.ALPHA -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = colors.accentRed,
+            foreground = if (isLight) AccentRedLight else colors.accentRed,
         )
         CalculatorButtonStyle.SHIFT_SCI -> ButtonColors(
             background = colors.surfaceSecondary,
-            foreground = colors.accentOrange,
+            foreground = if (isLight) AccentOrangeLight else colors.accentOrange,
         )
     }
 }
@@ -138,7 +144,7 @@ val LocalHapticsEnabled = staticCompositionLocalOf { true }
  */
 fun buttonDescription(label: String): String = when (label) {
     "⌫", "DEL" -> "Delete"
-    "±", "−\u2212" -> "Plus minus, toggle sign"
+    "±", "(−)" -> "Plus minus, toggle sign"
     "÷" -> "Divide"
     "×" -> "Multiply"
     "−" -> "Minus"
@@ -211,7 +217,11 @@ fun CalculatorButton(
         },
         modifier = modifier
             .fillMaxSize()
-            .defaultMinSize(minWidth = KraftSpacing.TouchTarget, minHeight = KraftSpacing.TouchTarget),
+            .defaultMinSize(minWidth = KraftSpacing.TouchTarget, minHeight = KraftSpacing.TouchTarget)
+            .semantics {
+                contentDescription = buttonDescription(label)
+                selected = isActive
+            },
         shape = RoundedCornerShape(KraftRadius.Standard),
         colors = ButtonDefaults.buttonColors(
             containerColor = bg,

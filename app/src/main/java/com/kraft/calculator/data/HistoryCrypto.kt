@@ -1,82 +1,62 @@
 package com.kraft.calculator.data
 
 import android.content.Context
+import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyProperties
 import android.util.Base64
-import androidx.security.crypto.MasterKey
-import java.security.SecureRandom
+import java.security.KeyStore
 import javax.crypto.Cipher
+import javax.crypto.KeyGenerator
+import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
 /**
  * Field-level AES-256-GCM encryption for history entries.
- * Key is Keystore-backed via MasterKey (hardware if available).
- * Each field gets a random 12-byte IV, prepended to ciphertext.
+ *
+ * The key lives in AndroidKeyStore and is Keystore-generated: Android forbids a caller-supplied IV
+ * when randomized encryption is required, so the IV is taken from the initialised Cipher. The 12-byte
+ * IV is prepended to the ciphertext and Base64-encoded. Encryption failures are propagated, never
+ * silently downgraded to plaintext.
  */
 class HistoryCrypto(context: Context) {
-
     private val appContext = context.applicationContext
 
-    private val masterKey by lazy {
-        MasterKey.Builder(appContext)
-            .setKeyScheme(MasterKey.KeyScheme.AES256_GCM)
-            .build()
-    }
-
-    private fun getKey(): javax.crypto.SecretKey {
-        // MasterKey wraps a random key in Keystore; use it directly for GCM
-        // Actually, generate our own key protected by MasterKey encryption.
-        // Simpler: use MasterKey to encrypt a random data key stored in prefs.
-        // For v1: use AndroidKeyStore directly for a dedicated alias.
-        val ks = java.security.KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
-        val alias = "kalc_history_key"
-        if (!ks.containsAlias(alias)) {
-            val keyGen = javax.crypto.KeyGenerator.getInstance(
-                android.security.keystore.KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore"
-            )
-            keyGen.init(
-                android.security.keystore.KeyGenParameterSpec.Builder(
+    private fun key(): SecretKey {
+        val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
+        val alias = "kalc_history_key_v2"
+        if (!store.containsAlias(alias)) {
+            val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore")
+            generator.init(
+                KeyGenParameterSpec.Builder(
                     alias,
-                    android.security.keystore.KeyProperties.PURPOSE_ENCRYPT or
-                        android.security.keystore.KeyProperties.PURPOSE_DECRYPT,
+                    KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT,
                 )
-                    .setBlockModes(android.security.keystore.KeyProperties.BLOCK_MODE_GCM)
-                    .setEncryptionPaddings(android.security.keystore.KeyProperties.ENCRYPTION_PADDING_NONE)
+                    .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
+                    .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE)
                     .setRandomizedEncryptionRequired(true)
                     .build()
             )
-            keyGen.generateKey()
+            generator.generateKey()
         }
-        return (ks.getEntry(alias, null) as java.security.KeyStore.SecretKeyEntry).secretKey
+        return (store.getEntry(alias, null) as KeyStore.SecretKeyEntry).secretKey
     }
 
     fun encrypt(plaintext: String): String {
-        return try {
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            val iv = ByteArray(12).also { SecureRandom().nextBytes(it) }
-            cipher.init(Cipher.ENCRYPT_MODE, getKey(), GCMParameterSpec(128, iv))
-            val ct = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
-            val combined = iv + ct
-            Base64.encodeToString(combined, Base64.NO_WRAP)
-        } catch (_: Exception) {
-            // Fallback: store with prefix marking unencrypted (migration safety)
-            "plain:$plaintext"
-        }
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.ENCRYPT_MODE, key())
+        val iv = cipher.iv
+        val ciphertext = cipher.doFinal(plaintext.toByteArray(Charsets.UTF_8))
+        return Base64.encodeToString(iv + ciphertext, Base64.NO_WRAP)
     }
 
     fun decrypt(encoded: String): String {
-        return try {
-            if (encoded.startsWith("plain:")) {
-                return encoded.removePrefix("plain:")
-            }
-            val combined = Base64.decode(encoded, Base64.NO_WRAP)
-            if (combined.size < 13) return ""
-            val iv = combined.sliceArray(0 until 12)
-            val ct = combined.sliceArray(12 until combined.size)
-            val cipher = Cipher.getInstance("AES/GCM/NoPadding")
-            cipher.init(Cipher.DECRYPT_MODE, getKey(), GCMParameterSpec(128, iv))
-            String(cipher.doFinal(ct), Charsets.UTF_8)
-        } catch (_: Exception) {
-            ""
-        }
+        if (encoded.startsWith("plain:")) return encoded.removePrefix("plain:")
+        val combined = Base64.decode(encoded, Base64.NO_WRAP)
+        if (combined.size <= 12) return ""
+        val cipher = Cipher.getInstance("AES/GCM/NoPadding")
+        cipher.init(Cipher.DECRYPT_MODE, key(), GCMParameterSpec(128, combined.copyOfRange(0, 12)))
+        return String(cipher.doFinal(combined.copyOfRange(12, combined.size)), Charsets.UTF_8)
     }
+
+    fun isLegacyPlaintext(encoded: String): Boolean = encoded.startsWith("plain:")
 }

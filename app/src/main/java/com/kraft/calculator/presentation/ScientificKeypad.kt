@@ -109,6 +109,7 @@ private val keyRows = listOf(
 @Composable
 fun ScientificKeypad(
     onButtonPressed: (String) -> Unit,
+    keypadHeight: Dp,
     isSecondMode: Boolean = false,
     isAlphaMode: Boolean = false,
     isEngMode: Boolean = false,
@@ -128,8 +129,9 @@ fun ScientificKeypad(
         val btnW = (w - gap * (cols + 1)) / cols
         if (btnW <= 0.dp) return@BoxWithConstraints
 
-        val functionBtnH = maxOf(btnW * 0.5f, KraftSpacing.TouchTarget)
-        val numberBtnH = maxOf(btnW * 0.8f, KraftSpacing.Spacing48)
+        val metrics = KeypadSizing.metrics(w, keypadHeight)
+        val functionBtnH = metrics.functionRowHeight
+        val numberBtnH = metrics.numberRowHeight
 
         // Total height = scientific keypad total (same calculation as KeypadSizing)
         // We just use the values directly here for the rows.

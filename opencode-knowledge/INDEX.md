@@ -22,7 +22,8 @@
 # └── LOAD_SCRIPT.sh            ← Optional: bash script that loads all knowledge
 #
 # Also in the Kalc project root:
-# ├── AUDIT.md                  ← 784-line full audit & score (83/100)
+# ├── AUDIT.md                  ← historical 2026-09-21 audit (superseded)
+# ├── AUDIT-2026-12-03.md     ← current audit and adapted score
 # ├── PRIVACY.md                ← Kalc privacy policy (72 lines)
 # ├── CHANGELOG.md              ← Keep a Changelog, v2.2.0 entry
 # └── OPENCODE_HANDOFF.md       ← Detailed transfer document (alternative to this index)
