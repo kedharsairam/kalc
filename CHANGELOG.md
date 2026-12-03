@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- Scientific mode now uses rounded-rectangle keys: nine rows of dense function labels (S⇔D,
+  a b/c, ×10ˣ) are legible instead of being squeezed into circles. Basic mode keeps circular keys.
+
+
 - Removed the header surface entirely. Mode switching is now a compact inline segmented control in
   the readout's top-left corner with a spring-sliding thumb, haptics and Reduce Motion support; the
   menu sits as quiet typography in the top-right. The calculator is just display and keypad.

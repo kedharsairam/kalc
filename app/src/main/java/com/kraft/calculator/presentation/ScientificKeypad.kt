@@ -8,6 +8,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.kraft.calculator.domain.AngleMode
+import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.tokens.KraftSpacing
@@ -126,10 +127,7 @@ fun ScientificKeypad(
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
         val width = maxWidth
         val metrics = KeypadSizing.metrics(width, keypadHeight)
-        val cellWidth = (width - gap * 6) / 5
-        val functionKey = if (cellWidth < metrics.functionRowHeight) cellWidth else metrics.functionRowHeight
-        val numberKey = if (cellWidth < metrics.numberRowHeight) cellWidth else metrics.numberRowHeight
-        if (functionKey <= 0.dp) return@BoxWithConstraints
+        if (metrics.functionRowHeight <= 0.dp) return@BoxWithConstraints
 
         Column(
             modifier = Modifier
@@ -144,7 +142,6 @@ fun ScientificKeypad(
                 SciRow(
                     keys = keyRows[i],
                     rowHeight = metrics.functionRowHeight,
-                    keySize = functionKey,
                     gap = gap,
                     isSecondMode = isSecondMode,
                     isAlphaMode = isAlphaMode,
@@ -163,7 +160,6 @@ fun ScientificKeypad(
                 SciRow(
                     keys = keyRows[i],
                     rowHeight = metrics.numberRowHeight,
-                    keySize = numberKey,
                     gap = gap,
                     isSecondMode = isSecondMode,
                     isAlphaMode = isAlphaMode,
@@ -183,7 +179,6 @@ fun ScientificKeypad(
 private fun SciRow(
     keys: List<SciKey>,
     rowHeight: Dp,
-    keySize: Dp,
     gap: Dp,
     isSecondMode: Boolean,
     isAlphaMode: Boolean,
@@ -226,21 +221,17 @@ private fun SciRow(
             val effectiveStyle = if (key.primary == "SHIFT" || key.primary == "ALPHA")
                 CalculatorButtonStyle.TOGGLE else style
 
-            Box(
+            CalculatorButton(
+                label = label,
+                style = effectiveStyle,
+                onClick = { onButtonPressed(action) },
+                isActive = isActive,
+                colors = colors,
+                shape = KalcDesign.Control,
                 modifier = Modifier
                     .weight(1f)
                     .fillMaxHeight(),
-                contentAlignment = Alignment.Center,
-            ) {
-                CalculatorButton(
-                    label = label,
-                    style = effectiveStyle,
-                    onClick = { onButtonPressed(action) },
-                    isActive = isActive,
-                    colors = colors,
-                    modifier = Modifier.size(keySize),
-                )
-            }
+            )
             Spacer(Modifier.width(gap))
         }
     }

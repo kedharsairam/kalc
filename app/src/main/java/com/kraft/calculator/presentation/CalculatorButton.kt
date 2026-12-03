@@ -15,6 +15,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -202,6 +203,7 @@ fun CalculatorButton(
     isActive: Boolean = false,
     largeFont: Boolean = false,
     colors: ThemeColors = KraftThemeColors.light,
+    shape: Shape = KalcDesign.Key,
 ) {
     val (bg, fg) = buttonColors(style, isActive, colors)
     val fontSize = buttonFontSize(style, largeFont)
@@ -235,7 +237,7 @@ fun CalculatorButton(
                 contentDescription = buttonDescription(label)
                 selected = isActive
             },
-        shape = KalcDesign.Key,
+        shape = shape,
         interactionSource = interactionSource,
         colors = ButtonDefaults.buttonColors(
             containerColor = bg,
