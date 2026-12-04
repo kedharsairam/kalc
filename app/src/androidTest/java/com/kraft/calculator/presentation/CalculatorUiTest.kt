@@ -22,10 +22,9 @@ class CalculatorUiTest {
         rule.onNodeWithContentDescription(label).performClick()
     }
 
-    /** Tools, History and Settings now live behind the single overflow menu. */
-    private fun menuAction(label: String) {
-        press("More options")
-        rule.onNodeWithContentDescription(label).performClick()
+    /** Tools, History and Settings are direct buttons in the top row. */
+    private fun openScreen(label: String) {
+        press(label)
         rule.waitForIdle()
     }
 
@@ -39,7 +38,7 @@ class CalculatorUiTest {
     }
 
     @Test fun settingsBackReturnsToCalculator() {
-        menuAction("Settings")
+        openScreen("Settings")
         rule.onNodeWithText("Settings").assertIsDisplayed()
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
@@ -49,7 +48,7 @@ class CalculatorUiTest {
     @Test fun clearHistoryAsksForConfirmation() {
         press("2"); press("Plus"); press("2"); press("Equals")
         rule.waitForIdle()
-        menuAction("History")
+        openScreen("History")
         rule.onNodeWithText("Clear all").performClick()
         rule.onNodeWithText("Clear all history?").assertIsDisplayed()
     }
@@ -57,11 +56,12 @@ class CalculatorUiTest {
     @Test fun longInputDoesNotCrashAndKeepsResultSemantics() {
         for (digit in "12345678901234567890") press(digit.toString())
         rule.waitForIdle()
-        rule.onNodeWithContentDescription("Result 1.23456789e19", substring = true).assertIsDisplayed()
+        // Full digits are shown now (no scientific notation cap on integer results).
+        rule.onNodeWithContentDescription("12345678901234567890", substring = true).assertIsDisplayed()
     }
 
     @Test fun toolsSheetOpensAndCloses() {
-        menuAction("Tools")
+        openScreen("Tools")
         rule.onNodeWithText("Units").assertIsDisplayed()
         rule.onNodeWithText("EMI").assertIsDisplayed()
         rule.onNodeWithText("GST").assertIsDisplayed()

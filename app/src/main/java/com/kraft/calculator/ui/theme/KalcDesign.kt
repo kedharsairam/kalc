@@ -36,6 +36,9 @@ object KalcDesign {
     )
     val Control: Shape = RoundedCornerShape(KraftRadius.Standard)
 
+    /** Scientific-mode header: precise, sharp-edged controls. */
+    val Sharp: Shape = RoundedCornerShape(KraftRadius.Small)
+
     /** Press feedback: keys dip to this scale and spring back. */
     const val PressScale = 0.90f
     const val SheetPressScale = 0.97f

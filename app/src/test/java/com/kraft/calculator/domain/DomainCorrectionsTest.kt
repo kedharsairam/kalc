@@ -2,11 +2,15 @@ package com.kraft.calculator.domain
 
 import org.junit.Assert.*
 import org.junit.Test
+import java.math.BigDecimal
 
 /** Regression tests for arithmetic defects found in the 2026-12 Kalc audit. */
 class DomainCorrectionsTest {
     private fun eval(expression: String): Double =
         CalculatorEngine.evaluate(expression).replace("−", "-").toDouble()
+
+    private fun evalBd(expression: String, precision: Int = 10): BigDecimal =
+        BigDecimal(CalculatorEngine.evaluate(expression, precision = precision).replace("−", "-"))
 
     @Test fun unaryMinusBindsBelowPowerAndPostfix() {
         assertEquals(-25.0, eval("−5²"), 1e-9)
@@ -30,6 +34,25 @@ class DomainCorrectionsTest {
         assertTrue(eval("sinh⁻¹(−1e10)").isFinite())
         assertTrue(eval("cosh⁻¹(1e200)").isFinite())
         assertTrue(CalculatorEngine.evaluate("1÷3000000000").contains("e"))
+    }
+
+    @Test fun arbitraryPrecisionExtremesAreFinite() {
+        // Double would report Infinity/Overflow here; BigDecimal keeps a finite value.
+        val exp1000 = CalculatorEngine.evaluate("exp(1000)")
+        assertFalse(exp1000.contains("Overflow"))
+        assertFalse(exp1000.contains("Infinity"))
+        assertFalse(exp1000.contains("e")) // large integers print full digits, not capped scientific
+        assertTrue(evalBd("exp(1000)") > BigDecimal.ZERO)
+
+        val twoTo200 = evalBd("2^200")
+        assertEquals(60, twoTo200.precision() - 1 - twoTo200.scale())
+        assertTrue(twoTo200 > BigDecimal.ZERO)
+        assertEquals(-2.0, eval("∛(−8)"), 1e-9)
+
+        // Engineering notation must also handle arbitrarily large values.
+        val eng = CalculatorEngine.evaluate("2^200", isEngMode = true, precision = 100)
+        assertFalse(eng.contains("Overflow"))
+        assertTrue(eng.contains("e"))
     }
 
     @Test fun normaliseRejectsUnmatchedCloseParen() {

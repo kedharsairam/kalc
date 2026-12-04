@@ -1,16 +1,21 @@
 # Changelog
 
-## Unreleased
+## [2.4.0] — 2026-12-04
 
-- Presentation layer rebuilt from scratch: circular keys in Basic, rounded rectangles in Scientific;
-  monochrome/system appearance with one orange accent; bundled Inter typeface with tabular figures.
-- Header removed. Basic/Sci is an inline segmented control with a spring-sliding thumb and haptics.
-- Readout is fixed at 240dp in both modes; the display holds only the expression and result, with
-  scientific-notation values stepped down so long results stay right-aligned and readable.
-- Keypad edges are equal on all sides (6dp grid gap); the fixed display height keeps both modes
-  identical. Settings, History and Tools were rebuilt as full, Apple-style screens.
-- Added a first-party adaptive app icon: orange squircle, subtle key-disc, white equals glyph.
-
+- **Unlimited arithmetic.** The engine moved from `Double` to `BigDecimal` at 100-digit precision.
+  No overflow ceiling, no factorial-170 cap, no 15-digit precision cap. Integer results print every
+  digit instead of switching to scientific notation, so a long value never reads as capped.
+- **Zero-jump mode switching.** Display and keypad geometry are identical in both modes: the
+  Scientific status line sits in a slot reserved in Basic too. The switch is one coordinated motion —
+  spring thumb, morphing header shapes, eased label colour, fading status and a directional keypad
+  cross-slide. Reduce Motion collapses it to fades.
+- **Direct top bar.** Tools, History and Settings are one-tap buttons, not an overflow menu. Shape
+  follows mode: circular with a pill control in Basic; sharp 12dp rectangles in Scientific, matching
+  the Scientific keypad.
+- **Tools rebuilt.** A grouped picker opens dedicated Unit / EMI / GST screens. Input fields show a
+  caret and underline, and the From/To picker uses a bottom sheet — fixing a nested-scroll crash.
+- **Gesture-nav inset.** Keys sit above the system gesture line.
+- 79 unit tests (+4) and 7 device tests pass.
 
 - Fixed silent plaintext history fallback: Keystore-owned IVs, fail-closed writes and legacy
   re-encryption; added instrumented crypto tests and backup-rule tests.

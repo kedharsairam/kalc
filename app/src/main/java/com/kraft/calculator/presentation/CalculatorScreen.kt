@@ -4,6 +4,12 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.togetherWith
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -152,7 +158,9 @@ private fun CalculatorHome(
         modifier = Modifier
             .fillMaxSize()
             .background(colors.background)
-            .windowInsetsPadding(WindowInsets.statusBars),
+            .windowInsetsPadding(WindowInsets.statusBars)
+            // Gesture-nav pill / nav bar: keep every key above the system gesture line.
+            .windowInsetsPadding(WindowInsets.navigationBars),
     ) {
         Column(Modifier.fillMaxSize()) {
             DisplayCornerControls(
@@ -164,7 +172,24 @@ private fun CalculatorHome(
                 colors = colors,
             )
 
-            if (state.mode == CalculatorMode.SCIENTIFIC) {
+            // Fixed slot reserved in BOTH modes. Scientific fills it with DEG/etc; Basic leaves
+            // it empty. Reserving it unconditionally keeps the display and keypad at identical
+            // positions across a switch — no jump, not even a few pixels.
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(KraftSpacing.Spacing32),
+                contentAlignment = Alignment.CenterEnd,
+            ) {
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.Center,
+            ) {
+            AnimatedVisibility(
+                visible = state.mode == CalculatorMode.SCIENTIFIC,
+                enter = if (reduceMotion) fadeIn() else fadeIn() + slideInHorizontally { it / 12 },
+                exit = if (reduceMotion) fadeOut() else fadeOut() + slideOutHorizontally { it / 12 },
+            ) {
                 val status = buildList {
                     add(
                         when (state.angleMode) {
@@ -179,7 +204,7 @@ private fun CalculatorHome(
                     if (state.isEngMode) add("ENG")
                     if (state.isSDMode) add("SD")
                     if (state.isDCMode) add("d/c")
-                    if (state.memory != 0.0) add("M")
+                    if (state.memory.signum() != 0) add("M")
                 }
                 Text(
                     text = status.joinToString(" · "),
@@ -197,6 +222,8 @@ private fun CalculatorHome(
                             contentDescription = "Calculator status: ${status.joinToString(", ")}"
                         },
                 )
+            }
+            }
             }
 
             CalculatorDisplay(
@@ -230,23 +257,41 @@ private fun CalculatorHome(
             ) {
                 val keypadHeight = maxHeight
                 CompositionLocalProvider(LocalHapticsEnabled provides settings.vibrationEnabled) {
-                    when (state.mode) {
-                        CalculatorMode.BASIC -> BasicKeypad(
-                            onButtonPressed = onButton,
-                            keypadHeight = keypadHeight,
-                            colors = colors,
-                        )
-                        CalculatorMode.SCIENTIFIC -> ScientificKeypad(
-                            onButtonPressed = onButton,
-                            keypadHeight = keypadHeight,
-                            angleMode = state.angleMode,
-                            isSecondMode = state.isSecondMode,
-                            isAlphaMode = state.isAlphaMode,
-                            isHypMode = state.isHypMode,
-                            isEngMode = state.isEngMode,
-                            isSDMode = state.isSDMode,
-                            colors = colors,
-                        )
+                    AnimatedContent(
+                        targetState = state.mode,
+                        transitionSpec = {
+                            // Forward into Scientific presents from the right; back to Basic from
+                            // the left. Reduce Motion collapses both to a plain crossfade.
+                            if (reduceMotion) {
+                                fadeIn() togetherWith fadeOut()
+                            } else if (targetState == CalculatorMode.SCIENTIFIC) {
+                                (slideInHorizontally { it / 6 } + fadeIn()) togetherWith
+                                    (slideOutHorizontally { -it / 6 } + fadeOut())
+                            } else {
+                                (slideInHorizontally { -it / 6 } + fadeIn()) togetherWith
+                                    (slideOutHorizontally { it / 6 } + fadeOut())
+                            }
+                        },
+                        label = "keypadMode",
+                    ) { mode ->
+                        when (mode) {
+                            CalculatorMode.BASIC -> BasicKeypad(
+                                onButtonPressed = onButton,
+                                keypadHeight = keypadHeight,
+                                colors = colors,
+                            )
+                            CalculatorMode.SCIENTIFIC -> ScientificKeypad(
+                                onButtonPressed = onButton,
+                                keypadHeight = keypadHeight,
+                                angleMode = state.angleMode,
+                                isSecondMode = state.isSecondMode,
+                                isAlphaMode = state.isAlphaMode,
+                                isHypMode = state.isHypMode,
+                                isEngMode = state.isEngMode,
+                                isSDMode = state.isSDMode,
+                                colors = colors,
+                            )
+                        }
                     }
                 }
             }
@@ -298,10 +343,16 @@ private fun PolishedModeSwitch(
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val isSci = mode == CalculatorMode.SCIENTIFIC
 
+    // The control morphs from a pill in Basic to a sharp rectangle in Scientific.
+    val trackRadius by animateDpAsState(
+        targetValue = if (isSci) KraftSpacing.Spacing12 else KraftSpacing.Spacing24,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "mode track radius",
+    )
     BoxWithConstraints(
         modifier = Modifier
             .width(KraftSpacing.Spacing56 * 3)
-            .clip(KalcDesign.Control)
+            .clip(RoundedCornerShape(trackRadius))
             .background(colors.surfaceTertiary)
             .padding(KraftSpacing.Spacing4),
     ) {
@@ -316,7 +367,7 @@ private fun PolishedModeSwitch(
                 .offset(x = thumbOffset)
                 .width(segmentWidth)
                 .height(KraftSpacing.TouchTarget)
-                .clip(KalcDesign.Control)
+                .clip(RoundedCornerShape(trackRadius))
                 .background(colors.segmentSelected),
         )
         Row(modifier = Modifier.height(KraftSpacing.TouchTarget)) {
@@ -344,6 +395,11 @@ private fun RowScope.ModeSegment(
     } else {
         if (selected) "Scientific mode, selected" else "Switch to Scientific mode"
     }
+    val labelColor by animateColorAsState(
+        targetValue = if (selected) colors.onSegmentSelected else colors.textSecondary,
+        animationSpec = if (rememberReduceMotion()) snap() else spring(stiffness = 400f),
+        label = "mode label color",
+    )
     Box(
         modifier = Modifier
             .weight(1f)
@@ -355,7 +411,7 @@ private fun RowScope.ModeSegment(
         Text(
             text = label,
             style = MaterialTheme.typography.labelLarge.copy(fontFamily = KalcFontFamily),
-            color = if (selected) colors.onSegmentSelected else colors.textSecondary,
+            color = labelColor,
         )
     }
 }
@@ -374,60 +430,49 @@ private fun DisplayCornerControls(
     onSettings: () -> Unit,
     colors: ThemeColors,
 ) {
-    var menuOpen by remember { mutableStateOf(false) }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = KraftSpacing.Spacing20)
+            .padding(horizontal = KraftSpacing.Spacing16)
             .padding(top = KraftSpacing.Spacing8),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PolishedModeSwitch(mode, onModeChange, colors)
 
-        Box {
-            Text(
-                text = "•••",
-                style = MaterialTheme.typography.titleMedium.copy(fontFamily = KalcFontFamily),
-                color = colors.textTertiary,
-                modifier = Modifier
-                    .padding(horizontal = KraftSpacing.Spacing8, vertical = KraftSpacing.Spacing4)
-                    .clickable(
-                        onClick = { menuOpen = true },
-                        role = Role.Button,
-                        onClickLabel = "More options",
-                    )
-                    .semantics { contentDescription = "More options" },
-            )
-            DropdownMenu(
-                expanded = menuOpen,
-                onDismissRequest = { menuOpen = false },
-                containerColor = colors.surface,
-            ) {
-                MenuAction("Tools", Icons.Outlined.SwapHoriz, colors) { menuOpen = false; onTools() }
-                MenuAction("History", Icons.Outlined.History, colors) { menuOpen = false; onHistory() }
-                MenuAction("Settings", Icons.Outlined.Settings, colors) { menuOpen = false; onSettings() }
-            }
+        // Three direct actions — no overflow menu, no extra tap.
+        Row(horizontalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing8)) {
+            val scientific = mode == CalculatorMode.SCIENTIFIC
+            DirectAction(Icons.Outlined.SwapHoriz, "Tools", colors, scientific, onTools)
+            DirectAction(Icons.Outlined.History, "History", colors, scientific, onHistory)
+            DirectAction(Icons.Outlined.Settings, "Settings", colors, scientific, onSettings)
         }
     }
 }
 
 @Composable
-private fun MenuAction(
-    label: String,
+private fun DirectAction(
     icon: ImageVector,
+    label: String,
     colors: ThemeColors,
+    scientific: Boolean,
     onClick: () -> Unit,
 ) {
-    DropdownMenuItem(
-        text = { Text(label, style = MaterialTheme.typography.bodyLarge) },
-        leadingIcon = {
-            Icon(imageVector = icon, contentDescription = null, tint = colors.textSecondary)
-        },
-        onClick = onClick,
-        modifier = Modifier.semantics { contentDescription = label },
+    val reduceMotion = rememberReduceMotion()
+    val radius by animateDpAsState(
+        targetValue = if (scientific) KraftSpacing.Spacing12 else KraftSpacing.TouchTarget / 2,
+        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
+        label = "action radius",
     )
+    IconButton(
+        onClick = onClick,
+        modifier = Modifier
+            .size(KraftSpacing.TouchTarget)
+            .clip(RoundedCornerShape(radius))
+            .background(colors.surfaceTertiary),
+    ) {
+        Icon(imageVector = icon, contentDescription = label, tint = colors.textSecondary)
+    }
 }
 
 /** Subtle Basic/Sci segmented control with a neutral thumb. */

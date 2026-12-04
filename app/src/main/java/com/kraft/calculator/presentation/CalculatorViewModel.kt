@@ -3,7 +3,6 @@ package com.kraft.calculator.presentation
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import kotlin.math.roundToInt
 import com.kraft.calculator.data.HistoryRepository
 import com.kraft.calculator.data.RoomHistoryRepository
 import com.kraft.calculator.data.SettingsRepository
@@ -13,6 +12,7 @@ import com.kraft.calculator.domain.CalculatorMode
 import com.kraft.calculator.domain.CalculatorState
 import com.kraft.calculator.domain.AngleMode
 import com.kraft.calculator.domain.CalculationEntry
+import java.math.BigDecimal
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -250,7 +250,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
                 it.copy(
                     expression = result,
                     result = result,
-                    lastResult = result.toDoubleOrNull(),
+                    lastResult = runCatching { BigDecimal(result.replace("−", "-")) }.getOrNull(),
                     lastOperand = null,
                     lastOperator = null,
                     history = updatedHistory,
@@ -286,8 +286,8 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
                 normalizedRhs, state.angleMode, state.lastResult, state.isEngMode,
                 currentPrecision, state.variables,
             )
-            val numeric = value.replace('−', '-').toDoubleOrNull()
-            val updatedVariables = state.variables + (name to (numeric ?: 0.0))
+            val numeric = runCatching { BigDecimal(value.replace("−", "-")) }.getOrNull()
+            val updatedVariables = state.variables + (name to (numeric ?: BigDecimal.ZERO))
             val entry = CalculationEntry(
                 expression = "$name = $normalizedRhs",
                 result = value,
@@ -425,7 +425,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
             // Find last number in expression
             val numRegex = Regex("""(\d+\.?\d*)\s*$""")
             val match = numRegex.find(expr) ?: return
-            val lastNum = match.groupValues[1].toDoubleOrNull() ?: return
+            val lastNum = runCatching { BigDecimal(match.groupValues[1]) }.getOrDefault(BigDecimal.ZERO)
             val prefix = expr.substring(0, match.range.first).trim()
 
             val newExpr = if (prefix.isEmpty()) {
@@ -441,7 +441,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
                             CalculatorEngine.normalize(baseExpr),
                             state.angleMode, state.lastResult, state.isEngMode,
                             currentPrecision, state.variables,
-                        ).toDoubleOrNull() ?: lastNum
+                        ).let { if (it == "0") lastNum.toString() else it }
                         "($baseExpr$lastOp$base×${match.groupValues[1]}÷100)"
                     } catch (_: Exception) {
                         "($prefix${match.groupValues[1]}÷100)"
@@ -523,7 +523,7 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     // Memory
     private fun memoryClear() {
-        _state.update { it.copy(memory = 0.0) }
+        _state.update { it.copy(memory = BigDecimal.ZERO) }
     }
 
     private fun memoryRecall() {
@@ -535,19 +535,19 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     private fun memoryAdd() {
         val current = _state.value
-        val value = current.result.toDoubleOrNull() ?: return
-        _state.update { it.copy(memory = it.memory + value) }
+        val value = runCatching { BigDecimal(current.result.replace("−", "-")) }.getOrNull() ?: return
+        _state.update { it.copy(memory = it.memory.add(value)) }
     }
 
     private fun memorySubtract() {
         val current = _state.value
-        val value = current.result.toDoubleOrNull() ?: return
-        _state.update { it.copy(memory = it.memory - value) }
+        val value = runCatching { BigDecimal(current.result.replace("−", "-")) }.getOrNull() ?: return
+        _state.update { it.copy(memory = it.memory.subtract(value)) }
     }
 
-    private fun formatMemory(value: Double): String {
-        if (value == value.roundToInt().toDouble()) return value.toInt().toString()
-        return CalculatorEngine.normalize(value.toString())
+    private fun formatMemory(value: BigDecimal): String {
+        if (value.stripTrailingZeros().scale() <= 0) return value.toBigInteger().toString()
+        return CalculatorEngine.normalize(value.toPlainString())
     }
 
     // History (Room-backed with stable IDs)

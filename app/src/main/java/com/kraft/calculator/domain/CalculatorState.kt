@@ -1,5 +1,7 @@
 package com.kraft.calculator.domain
 
+import java.math.BigDecimal
+
 enum class CalculatorMode { BASIC, SCIENTIFIC }
 
 enum class AngleMode { DEGREE, RADIAN, GRAD }
@@ -15,11 +17,11 @@ data class CalculatorState(
     val isSDMode: Boolean = false,
     val isDCMode: Boolean = false,
     val isHypMode: Boolean = false,
-    val memory: Double = 0.0,
-    val variables: Map<String, Double> = emptyMap(),
-    val lastResult: Double? = null,
+    val memory: BigDecimal = BigDecimal.ZERO,
+    val variables: Map<String, BigDecimal> = emptyMap(),
+    val lastResult: BigDecimal? = null,
     val lastOperator: String? = null,
-    val lastOperand: Double? = null,
+    val lastOperand: BigDecimal? = null,
     val history: List<CalculationEntry> = emptyList(),
     val error: String? = null,
     val clearOnNextInput: Boolean = false,

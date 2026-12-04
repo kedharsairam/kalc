@@ -2,6 +2,9 @@ package com.kraft.calculator.domain
 
 import org.junit.Test
 import org.junit.Assert.*
+import java.math.BigDecimal
+import java.math.BigInteger
+import java.math.MathContext
 import kotlin.math.PI
 import kotlin.math.E
 
@@ -22,6 +25,12 @@ class CalculatorEngineTest {
         val raw = CalculatorEngine.evaluate(expression, angleMode = angleMode)
         return raw.replace("−", "-").toDouble()
     }
+
+    /** Parse the engine's string output back to BigDecimal (the engine uses Unicode minus). */
+    private fun evalBd(expression: String, precision: Int = 10): BigDecimal =
+        BigDecimal(CalculatorEngine.evaluate(expression, precision = precision).replace("−", "-"))
+
+    private fun decimalExponent(v: BigDecimal): Int = v.precision() - 1 - v.scale()
 
     private fun expectError(expression: String, expectedMessage: String, angleMode: AngleMode = AngleMode.DEGREE) {
         try {
@@ -360,9 +369,39 @@ class CalculatorEngineTest {
         assertEquals("0", CalculatorEngine.evaluate("   "))
     }
 
-    @Test fun overflowThrows() {
-        // 1e308 × 10 overflows Double → Infinity → "Overflow"
-        expectError("1e308×10", "Overflow")
+    @Test fun largeValuesDoNotOverflow() {
+        // Previously "Overflow" (Double Infinity). BigDecimal keeps it finite.
+        val raw = CalculatorEngine.evaluate("1e308×10")
+        assertFalse(raw.contains("Overflow"))
+        assertFalse(raw.contains("Infinity"))
+        assertEquals(BigDecimal("1e309"), evalBd("1e308×10").stripTrailingZeros())
+    }
+
+    @Test fun twoHundredFactorialWorks() {
+        val raw = CalculatorEngine.evaluate("200!")
+        assertFalse(raw.contains("Overflow"))
+        assertFalse(raw.contains("Infinity"))
+        // 200! is ~7.89e374 — well past the old n>170 cap.
+        assertEquals(374, decimalExponent(evalBd("200!")))
+
+        var exact = BigInteger.ONE
+        for (i in 2..200) exact *= BigInteger.valueOf(i.toLong())
+        // Exact integer factorial now prints every digit — no rounding, no cap.
+        assertEquals(BigDecimal(exact), evalBd("200!"))
+    }
+
+    @Test fun precisionBeyondFifteenDigitsRoundTrips() {
+        val expected = BigDecimal.ONE.divide(BigDecimal(7), MathContext(60))
+        val parsed = evalBd("1÷7", precision = 60)
+        assertEquals(0, expected.compareTo(parsed))
+        assertTrue(parsed.precision() > 15)
+    }
+
+    @Test fun sqrtAndScientificStillWork() {
+        assertEquals(4.0, eval("√16"), 1e-9)
+        assertEquals(200, decimalExponent(evalBd("√1e400")))
+        assertTrue(CalculatorEngine.evaluate("1÷3000000000").contains("e")) // tiny fractions still use scientific
+        assertTrue(CalculatorEngine.evaluate("1e308×10").startsWith("1" + "0".repeat(300))) // full digits, no cap
     }
 
     @Test fun zeroDividedByZeroThrows() {

@@ -39,6 +39,7 @@ import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.motion.rememberReduceMotion
 import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftTypeScale
+import java.math.BigDecimal
 import kotlinx.coroutines.launch
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -64,15 +65,15 @@ fun CalculatorDisplay(
     error: String? = null,
     mode: com.kraft.calculator.domain.CalculatorMode = com.kraft.calculator.domain.CalculatorMode.BASIC,
     history: List<com.kraft.calculator.domain.CalculationEntry> = emptyList(),
-    lastResult: Double? = null,
-    variables: Map<String, Double> = emptyMap(),
+    lastResult: BigDecimal? = null,
+    variables: Map<String, BigDecimal> = emptyMap(),
     isSecondMode: Boolean = false,
     isAlphaMode: Boolean = false,
     isEngMode: Boolean = false,
     isSDMode: Boolean = false,
     isDCMode: Boolean = false,
     isHypMode: Boolean = false,
-    memory: Double = 0.0,
+    memory: BigDecimal = BigDecimal.ZERO,
     angleMode: com.kraft.calculator.domain.AngleMode = com.kraft.calculator.domain.AngleMode.DEGREE,
     modifier: Modifier = Modifier,
     colors: ThemeColors = if (isSystemInDarkTheme()) KraftThemeColors.dark else KraftThemeColors.light,
