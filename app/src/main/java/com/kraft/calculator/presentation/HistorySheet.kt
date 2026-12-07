@@ -10,6 +10,7 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -167,7 +168,7 @@ private fun dayLabel(timestamp: Long): String {
 }
 
 /**
- * History presented as a first-party sheet: a large title, a count, grouped inset cards and a
+ * History sheet with a large title, a count, grouped inset cards and a
  * considered empty state. Rows spring in and out, swipe or tap to delete, and long-press copies
  * the calculation. Reduce Motion collapses every one of those transitions to a plain fade/snap.
  */
@@ -180,10 +181,14 @@ fun HistorySheet(
     onSelectEntry: (CalculationEntry) -> Unit,
     modifier: Modifier = Modifier,
     colors: ThemeColors,
+    partial: Boolean = false,
+    stepped: Boolean = false,
 ) {
     val reduceMotion = rememberReduceMotion()
     val haptics = LocalHapticFeedback.current
     var confirmClear by remember { mutableStateOf(false) }
+    var visibleCount by remember { mutableStateOf(if (stepped) 5 else 10) }
+    val shownHistory = if (partial) history.take(visibleCount) else history
 
     Column(
         modifier = modifier
@@ -203,7 +208,7 @@ fun HistorySheet(
             )
         }
 
-        val groupedRows = remember(history) { groupByDay(history) }
+        val groupedRows = remember(shownHistory) { groupByDay(shownHistory) }
         AnimatedContent(
             targetState = history.isEmpty(),
             transitionSpec = {
@@ -243,6 +248,18 @@ fun HistorySheet(
                                 colors = colors,
                                 reduceMotion = reduceMotion,
                                 modifier = if (reduceMotion) Modifier else Modifier.animateItem(),
+                            )
+                        }
+                    }
+                    if (partial && shownHistory.size < history.size) {
+                        item {
+                            Text(
+                                "Show more",
+                                color = colors.accentOrange,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { visibleCount += if (stepped) 5 else Int.MAX_VALUE }
+                                    .padding(KraftSpacing.Spacing12),
                             )
                         }
                     }
@@ -593,40 +610,16 @@ private fun ClearAllDialog(
     onDismiss: () -> Unit,
     colors: ThemeColors,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        shape = KalcDesign.Card,
-        containerColor = colors.surface,
-        titleContentColor = colors.textPrimary,
-        textContentColor = colors.textSecondary,
-        title = {
-            Text(text = "Clear all history?", style = HistoryType.DialogTitle)
+    KalcConfirmDialog(
+        title = "Clear all history?",
+        body = "This removes $count saved calculation${if (count == 1) "" else "s"}. This cannot be undone.",
+        confirmLabel = "Clear",
+        colors = colors,
+        onConfirm = {
+            onConfirm()
+            onDismiss()
         },
-        text = {
-            Text(
-                text = "This removes $count saved calculation${if (count == 1) "" else "s"}. " +
-                    "This cannot be undone.",
-                style = HistoryType.EmptyBody,
-            )
-        },
-        confirmButton = {
-            TextButton(
-                onClick = onConfirm,
-                modifier = Modifier.heightIn(min = KraftSpacing.TouchTarget),
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.accentRed),
-            ) {
-                Text(text = "Clear", style = HistoryType.DialogAction)
-            }
-        },
-        dismissButton = {
-            TextButton(
-                onClick = onDismiss,
-                modifier = Modifier.heightIn(min = KraftSpacing.TouchTarget),
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.textSecondary),
-            ) {
-                Text(text = "Cancel", style = HistoryType.DialogAction)
-            }
-        },
+        onDismiss = onDismiss,
     )
 }
 

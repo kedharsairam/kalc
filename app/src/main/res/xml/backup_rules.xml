@@ -8,4 +8,5 @@
     <exclude domain="sharedpref" path="kalc_settings.xml"/>
     <exclude domain="sharedpref" path="calculator_history.xml"/>
     <exclude domain="file" path="datastore/kalc_settings.preferences_pb"/>
+    <exclude domain="file" path="datastore/kalc_app_state.preferences_pb"/>
 </full-backup-content>

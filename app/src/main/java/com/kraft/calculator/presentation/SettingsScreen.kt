@@ -1,81 +1,58 @@
 package com.kraft.calculator.presentation
 
+import android.content.Intent
+import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.Code
-import androidx.compose.material.icons.outlined.Gavel
-import androidx.compose.material.icons.outlined.History
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Numbers
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.Vibration
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.ui.semantics.Role
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.kraft.calculator.BuildConfig
+import com.kraft.calculator.R
 import com.kraft.calculator.data.AppSettings
+import com.kraft.calculator.data.AppTheme
+import com.kraft.calculator.domain.ConverterCategory
 import com.kraft.calculator.ui.theme.KalcDesign
+import com.kraft.calculator.ui.theme.KalcMetrics
 import com.kraft.calculator.ui.theme.KalcFontFamily
 import com.kraft.calculator.ui.theme.ThemeColors
 import com.kraft.ui.motion.rememberReduceMotion
-import com.kraft.ui.tokens.KraftIconSize
 import com.kraft.ui.tokens.KraftSpacing
+import com.kraft.ui.tokens.KraftIconSize
 import com.kraft.ui.tokens.KraftTypeScale
-import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
-/** Settings typography: Kalc's face on every line, all sizes from the shared scale. */
 private object SettingsType {
-    val LargeTitle = TextStyle(
-        fontFamily = KalcFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = KraftTypeScale.LargeTitle,
-    )
     val SectionHeader = TextStyle(
         fontFamily = KalcFontFamily,
         fontWeight = FontWeight.SemiBold,
@@ -84,256 +61,478 @@ private object SettingsType {
     )
     val RowTitle = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Body)
     val RowSubtitle = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Footnote)
-    val RowValue = TextStyle(
-        fontFamily = KalcFontFamily,
-        fontSize = KraftTypeScale.Body,
-        fontFeatureSettings = "tnum",
-    )
-    val IdentityName = TextStyle(
-        fontFamily = KalcFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = KraftTypeScale.Title2,
-    )
-    val IdentityTagline = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Footnote)
-    val IdentityGlyph = TextStyle(
-        fontFamily = KalcFontFamily,
-        fontWeight = FontWeight.Bold,
-        fontSize = KraftTypeScale.Title1,
-    )
     val Footer = TextStyle(fontFamily = KalcFontFamily, fontSize = KraftTypeScale.Caption1)
 }
 
-/**
- * A real Apple Settings screen: app identity, uppercase grouped sections with icon badges and
- * disclosure chevrons, a neutral switch, and thin dot-free sliders. Appearance follows the
- * system. Motion is shared-spec and collapses under Reduce Motion.
- */
+/** Settings root: a short list of groups plus Support and About. */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
     viewModel: CalculatorViewModel,
     onBack: () -> Unit,
+    onPrivacy: () -> Unit,
     colors: ThemeColors,
     modifier: Modifier = Modifier,
 ) {
     val settings by viewModel.settings.collectAsState(initial = AppSettings())
-    val reduceMotion = rememberReduceMotion()
-    val haptics = LocalHapticFeedback.current
+    var subScreen by remember { mutableStateOf<String?>(null) }
 
+    when (subScreen) {
+        "calculator" -> CalculatorSettings(viewModel, settings, colors) { subScreen = null }
+        "converter" -> ConverterSettings(viewModel, settings, colors) { subScreen = null }
+        "general" -> GeneralSettings(viewModel, settings, colors) { subScreen = null }
+        "history" -> HistorySettings(viewModel, settings, colors) { subScreen = null }
+        else -> SettingsRoot(
+            modifier = modifier,
+            viewModel = viewModel,
+            settings = settings,
+            onBack = onBack,
+            onPrivacy = onPrivacy,
+            colors = colors,
+            onOpen = { subScreen = it },
+        )
+    }
+}
+
+@Composable
+private fun SettingsRoot(
+    modifier: Modifier,
+    viewModel: CalculatorViewModel,
+    settings: AppSettings,
+    onBack: () -> Unit,
+    onPrivacy: () -> Unit,
+    colors: ThemeColors,
+    onOpen: (String) -> Unit,
+) {
+    val context = LocalContext.current
+    fun openUrl(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
+    var confirmReset by remember { mutableStateOf(false) }
+
+    SettingsScaffold("Settings", onBack, colors, modifier) {
+        SettingsSectionHeader("APPEARANCE", colors)
+        SettingsGroup(colors) {
+            ThemePills(settings.theme, colors) { viewModel.setTheme(it) }
+        }
+
+        SettingsSectionHeader("PREFERENCES", colors)
+        SettingsGroup(colors) {
+            SettingsNavRow("Calculator", "Precision, format, input", Icons.Outlined.Calculate, colors) { onOpen("calculator") }
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Unit converter", "Sorting, favourites, rates", Icons.Outlined.SwapHoriz, colors) { onOpen("converter") }
+            SettingsInsetDivider(colors)
+            SettingsNavRow("General", "Startup, display, haptics", Icons.Outlined.Tune, colors) { onOpen("general") }
+            SettingsInsetDivider(colors)
+            SettingsNavRow("History", "Saved calculations", Icons.Outlined.History, colors) { onOpen("history") }
+        }
+
+        SettingsSectionHeader("SUPPORT", colors)
+        SettingsGroup(colors) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing12)) {
+                Text("If you enjoy Kalc, buy me a coffee:", style = SettingsType.RowSubtitle, color = colors.textSecondary)
+                BmcCard(colors) { openUrl("https://buymeacoffee.com/kedhartech") }
+            }
+        }
+
+        SettingsSectionHeader("ABOUT", colors)
+        SettingsGroup(colors) {
+            DeveloperRow(colors)
+            SettingsInsetDivider(colors)
+            SettingsInfoRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", colors)
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Privacy policy", "What Kalc does with your data", Icons.Outlined.Shield, colors, onPrivacy)
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Source code", "github.com/kedharsairam/kalc", Icons.Outlined.Code, colors) {
+                openUrl("https://github.com/kedharsairam/kalc")
+            }
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Open-source licences", "MIT licence and dependencies", Icons.Outlined.Gavel, colors) {
+                openUrl("https://github.com/kedharsairam/kalc/blob/master/LICENSE")
+            }
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Reset settings", "Restore all preferences", Icons.Outlined.Restore, colors) { confirmReset = true }
+        }
+
+        Text(
+            "Kalc ${BuildConfig.VERSION_NAME}",
+            style = SettingsType.Footer,
+            color = colors.textTertiary,
+            modifier = Modifier.padding(top = KraftSpacing.Spacing24, start = KraftSpacing.Spacing4),
+        )
+    }
+
+    if (confirmReset) {
+        KalcConfirmDialog(
+            title = "Reset settings?",
+            body = "Theme, precision, history size, and input preferences return to defaults.",
+            confirmLabel = "Reset",
+            colors = colors,
+            onConfirm = { viewModel.resetSettings(); confirmReset = false },
+            onDismiss = { confirmReset = false },
+        )
+    }
+}
+
+@Composable
+private fun CalculatorSettings(
+    vm: CalculatorViewModel,
+    s: AppSettings,
+    colors: ThemeColors,
+    onBack: () -> Unit,
+) = SettingsScaffold("Calculator", onBack, colors) {
+    SettingsSectionHeader("DISPLAY", colors)
+    SettingsGroup(colors) {
+        SettingsSliderRow("Decimal precision", Icons.Outlined.Numbers, s.decimalPrecision.toString(),
+            s.decimalPrecision.toFloat(), 2f..15f, { vm.setPrecision(it) }, colors)
+        SettingsInsetDivider(colors)
+        SettingsSwitchRow("Digit grouping", "Thousands separators in results", Icons.Outlined.Numbers,
+            s.digitGrouping, { vm.setDigitGrouping(it) }, colors)
+        SettingsInsetDivider(colors)
+        SettingsSwitchRow("Middle zero", "Show 0 before a decimal", Icons.Outlined.Numbers,
+            s.middleZero, { vm.setMiddleZero(it) }, colors)
+        SettingsInsetDivider(colors)
+        SettingsSwitchRow("Fractional output", "Show exact results as fractions", Icons.Outlined.Calculate,
+            s.fractionalOutput, { vm.setFractionalOutput(it) }, colors)
+    }
+    SettingsSectionHeader("INPUT", colors)
+    SettingsGroup(colors) {
+        SettingsSegmentedRow("Default mode", listOf("BASIC" to "Basic", "SCIENTIFIC" to "Sci"), s.defaultMode, colors) { vm.setDefaultMode(it) }
+        SettingsInsetDivider(colors)
+        SettingsSegmentedRow("Default angle", listOf("DEGREE" to "DEG", "RADIAN" to "RAD", "GRAD" to "GRAD"),
+            s.defaultAngle, colors) { vm.setDefaultAngle(it) }
+        SettingsInsetDivider(colors)
+        OutputFormatRow(s.outputFormat, colors) { vm.setOutputFormat(it) }
+        SettingsInsetDivider(colors)
+        SettingsSwitchRow("AC button", "Clear all instead of clear entry", Icons.Outlined.Backspace,
+            s.acButton, { vm.setAcButton(it) }, colors)
+        SettingsInsetDivider(colors)
+        SettingsSegmentedRow("Decimal separator", listOf("." to ".", "," to ","), s.decimalSeparator, colors,
+            preview = "1234.56") { vm.setDecimalSeparator(it) }
+        SettingsInsetDivider(colors)
+        SettingsSegmentedRow("Grouping", listOf("," to ",", " " to "Space", "." to "."),
+            s.groupingSeparator, colors, preview = "1,234.56") { vm.setGroupingSeparator(it) }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ConverterSettings(
+    vm: CalculatorViewModel,
+    s: AppSettings,
+    colors: ThemeColors,
+    onBack: () -> Unit,
+) {
+    var showGroups by remember { mutableStateOf(false) }
+    SettingsScaffold("Unit converter", onBack, colors) {
+        SettingsSectionHeader("UNITS", colors)
+        SettingsGroup(colors) {
+            SettingsSegmentedRow("Unit sorting", listOf("DEFAULT" to "Default", "ALPHABETICAL" to "A–Z", "RECENT" to "Recent"),
+                s.unitSorting, colors) { vm.setUnitSorting(it) }
+            SettingsInsetDivider(colors)
+            SettingsSwitchRow("Favourites only", "Show only starred units", Icons.Outlined.Star,
+                s.favoritesOnly, { vm.setFavoritesOnly(it) }, colors)
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Unit groups", "Choose which categories appear", Icons.Outlined.Category, colors) { showGroups = true }
+        }
+        SettingsSectionHeader("CURRENCY", colors)
+        SettingsGroup(colors) {
+            Column(Modifier.fillMaxWidth().padding(KraftSpacing.Spacing12)) {
+                Text("Currency API URL", style = SettingsType.RowTitle, color = colors.textPrimary)
+                Spacer(Modifier.height(KraftSpacing.Spacing8))
+                BasicTextField(
+                    value = s.currencyApiUrl,
+                    onValueChange = { vm.setCurrencyApiUrl(it) },
+                    textStyle = TextStyle(color = colors.textPrimary),
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().background(colors.surfaceTertiary, KalcDesign.Control)
+                        .padding(KraftSpacing.Spacing12),
+                )
+            }
+            SettingsInsetDivider(colors)
+            SettingsNavRow("Refresh rates", vm.currencyStatus.ifBlank { "Fetch public exchange rates" },
+                Icons.Outlined.Cached, colors) { vm.refreshCurrencyRates(s.currencyApiUrl) }
+        }
+    }
+    if (showGroups) {
+        ModalBottomSheet(
+            onDismissRequest = { showGroups = false },
+            containerColor = colors.surface,
+            shape = KalcDesign.Sheet,
+            dragHandle = {
+                Box(
+                    Modifier.padding(top = KraftSpacing.Spacing8, bottom = KraftSpacing.Spacing4)
+                        .width(KraftSpacing.DragHandleWidth).height(KraftSpacing.Spacing6)
+                        .background(colors.textTertiary.copy(alpha = 0.35f), KalcDesign.Control),
+                )
+            },
+        ) {
+            Column(Modifier.fillMaxWidth().padding(KraftSpacing.Spacing16)) {
+                Text("Unit groups", style = SettingsType.RowTitle, color = colors.textPrimary)
+                ConverterCategory.entries.forEach { category ->
+                    val hidden = category.title in s.hiddenCategories.split(',')
+                    Row(
+                        Modifier.fillMaxWidth().toggleable(
+                            value = !hidden,
+                            role = Role.Checkbox,
+                            onValueChange = { checked ->
+                                val set = s.hiddenCategories.split(',').filter { it.isNotBlank() }.toMutableSet()
+                                if (checked) set.remove(category.title) else set.add(category.title)
+                                vm.setHiddenCategories(set.joinToString(","))
+                            },
+                        ).padding(vertical = KraftSpacing.Spacing8),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Checkbox(checked = !hidden, onCheckedChange = null,
+                            modifier = Modifier.semantics { contentDescription = category.title })
+                        Spacer(Modifier.width(KraftSpacing.Spacing8))
+                        Text(category.title, color = colors.textPrimary)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GeneralSettings(
+    vm: CalculatorViewModel,
+    s: AppSettings,
+    colors: ThemeColors,
+    onBack: () -> Unit,
+) = SettingsScaffold("General", onBack, colors) {
+    SettingsSectionHeader("STARTUP", colors)
+    SettingsGroup(colors) {
+        StartingScreenRow(s.startingScreen, colors) { vm.setStartingScreen(it) }
+    }
+    SettingsSectionHeader("DISPLAY", colors)
+    SettingsGroup(colors) {
+        SettingsSwitchRow("Keep screen on", "Prevent the display from sleeping", Icons.Outlined.Lightbulb,
+            s.keepScreenOn, { vm.setKeepScreenOn(it) }, colors)
+        SettingsInsetDivider(colors)
+        SettingsSwitchRow("Dynamic colours", "Follow Material You accents", Icons.Outlined.Palette,
+            s.dynamicColor, { vm.setDynamicColor(it) }, colors)
+    }
+    SettingsSectionHeader("FEEDBACK", colors)
+    SettingsGroup(colors) {
+        SettingsSwitchRow("Vibration", "Haptic feedback on button press", Icons.Outlined.Vibration,
+            s.vibrationEnabled, { vm.setVibration(it) }, colors)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun HistorySettings(
+    vm: CalculatorViewModel,
+    s: AppSettings,
+    colors: ThemeColors,
+    onBack: () -> Unit,
+) {
+    var confirmClear by remember { mutableStateOf(false) }
+    SettingsScaffold("History", onBack, colors) {
+        SettingsSectionHeader("VIEW", colors)
+        SettingsGroup(colors) {
+            SettingsSwitchRow("Compact history", "Show fewer entries at once", Icons.Outlined.History,
+                s.partialHistoryView, { vm.setPartialHistoryView(it) }, colors)
+            SettingsInsetDivider(colors)
+            SettingsSwitchRow("Stepped history", "Reveal entries in steps", Icons.Outlined.HistoryToggleOff,
+                s.steppedHistoryView, { vm.setSteppedHistoryView(it) }, colors)
+            SettingsInsetDivider(colors)
+            SettingsSwitchRow("History button", "Show history in the top bar", Icons.Outlined.History,
+                s.historyViewButton, { vm.setHistoryViewButton(it) }, colors)
+        }
+        SettingsSectionHeader("DATA", colors)
+        SettingsGroup(colors) {
+            SettingsNavRow("Clear history", "Remove all saved calculations", Icons.Outlined.Delete, colors) {
+                confirmClear = true
+            }
+        }
+    }
+    if (confirmClear) {
+        KalcConfirmDialog(
+            title = "Clear history?",
+            body = "All saved calculations will be removed from this device.",
+            confirmLabel = "Clear",
+            colors = colors,
+            onConfirm = { vm.clearHistory(); confirmClear = false },
+            onDismiss = { confirmClear = false },
+        )
+    }
+}
+
+@Composable
+private fun SettingsScaffold(
+    title: String,
+    onBack: () -> Unit,
+    colors: ThemeColors,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val haptics = LocalHapticFeedback.current
+    // System back (swipe/button) must follow the same path as the top-bar arrow: from a
+    // sub-screen it returns to Settings root, not straight out to the calculator.
+    BackHandler(enabled = true, onBack = onBack)
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .background(colors.background)
+        modifier = modifier.fillMaxSize().background(colors.background)
             .windowInsetsPadding(WindowInsets.statusBars)
             .windowInsetsPadding(WindowInsets.navigationBars)
             .verticalScroll(rememberScrollState())
             .padding(horizontal = KraftSpacing.Spacing16)
             .padding(bottom = KraftSpacing.Spacing32),
     ) {
-        Row(
-            modifier = Modifier.height(KraftSpacing.Spacing56),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            IconButton(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onBack()
-                },
-                modifier = Modifier.size(KraftSpacing.TouchTarget),
+        Row(Modifier.height(KraftSpacing.Spacing56), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = {
+                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                onBack()
+            }) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, "Back", tint = colors.textSecondary)
+            }
+            Spacer(Modifier.width(KraftSpacing.Spacing8))
+            Text(title, style = SettingsType.RowTitle.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
+        }
+        content()
+    }
+}
+
+@Composable
+private fun ThemePills(theme: AppTheme, colors: ThemeColors, onSelect: (AppTheme) -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(KraftSpacing.Spacing12)) {
+        AppTheme.entries.forEach { option ->
+            val active = option == theme
+            Box(
+                Modifier.height(KraftSpacing.TouchTarget).weight(1f).clip(KalcDesign.Control)
+                    .background(if (active) colors.accentOrange else colors.surfaceTertiary)
+                    .clickable { onSelect(option) },
+                contentAlignment = Alignment.Center,
             ) {
-                Icon(
-                    imageVector = Icons.AutoMirrored.Outlined.ArrowBack,
-                    contentDescription = "Back",
-                    tint = colors.textSecondary,
+                Text(
+                    when (option) {
+                        AppTheme.SYSTEM -> "System"
+                        AppTheme.LIGHT -> "Light"
+                        AppTheme.DARK -> "Dark"
+                        AppTheme.AMOLED -> "AMOLED"
+                    },
+                    color = if (active) colors.onAccent else colors.textSecondary,
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
                 )
             }
+            if (option != AppTheme.AMOLED) Spacer(Modifier.width(KraftSpacing.Spacing8))
         }
-        Text(
-            text = "Settings",
-            style = SettingsType.LargeTitle,
-            color = colors.textPrimary,
-            modifier = Modifier.padding(
-                start = KraftSpacing.Spacing4,
-                bottom = KraftSpacing.Spacing16,
-            ),
-        )
+    }
+}
 
-        IdentityCard(colors)
-
-        SettingsSectionHeader("FEEDBACK", colors)
-        SettingsGroup(colors) {
-            SettingsSwitchRow(
-                title = "Vibration",
-                subtitle = "Haptic feedback on button press",
-                icon = Icons.Outlined.Vibration,
-                checked = settings.vibrationEnabled,
-                onCheckedChange = { viewModel.setVibration(it) },
-                colors = colors,
-                reduceMotion = reduceMotion,
-            )
-        }
-
-        SettingsSectionHeader("CALCULATION", colors)
-        SettingsGroup(colors) {
-            SettingsSliderRow(
-                title = "Decimal precision",
-                icon = Icons.Outlined.Numbers,
-                value = settings.decimalPrecision.toString(),
-                valueFloat = settings.decimalPrecision.toFloat(),
-                range = 2f..15f,
-                onChange = { viewModel.setPrecision(it) },
-                description = "Decimal precision ${settings.decimalPrecision}",
-                colors = colors,
-            )
-            SettingsInsetDivider(colors)
-            SettingsSliderRow(
-                title = "History size",
-                icon = Icons.Outlined.History,
-                value = if (settings.historySize == 0) "Off" else settings.historySize.toString(),
-                valueFloat = settings.historySize.toFloat(),
-                range = 0f..200f,
-                onChange = { viewModel.setHistorySize(it) },
-                description = "History size ${settings.historySize}",
-                colors = colors,
-            )
-        }
-
-        SettingsSectionHeader("ABOUT", colors)
-        SettingsGroup(colors) {
-            SettingsInfoRow("Kalc", "Private calculator — no ads, no trackers", Icons.Outlined.Info, colors)
-            SettingsInsetDivider(colors)
-            SettingsInfoRow(
-                "Version",
-                "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})",
-                Icons.Outlined.Info,
-                colors,
-            )
-            SettingsInsetDivider(colors)
-            SettingsInfoRow("Developer", "Kedhar Sairam", Icons.Outlined.Person, colors)
-            SettingsInsetDivider(colors)
-            SettingsInfoRow("License", "MIT — open source", Icons.Outlined.Gavel, colors)
-            SettingsInsetDivider(colors)
-            SettingsInfoRow("Source code", "github.com/kedharsairam/kalc", Icons.Outlined.Code, colors)
-        }
-
-        Text(
-            text = "Kalc ${BuildConfig.VERSION_NAME} · Built with care",
-            style = SettingsType.Footer,
-            color = colors.textTertiary,
-            modifier = Modifier.padding(top = KraftSpacing.Spacing24, start = KraftSpacing.Spacing4),
+@Composable
+private fun BmcCard(colors: ThemeColors, onClick: () -> Unit) {
+    val haptics = LocalHapticFeedback.current
+    val reduceMotion = rememberReduceMotion()
+    var pressed by remember { mutableStateOf(false) }
+    val scale by animateFloatAsState(
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = if (reduceMotion) androidx.compose.animation.core.snap() else spring(
+            dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessMedium,
+        ),
+        label = "bmcPress",
+    )
+    LaunchedEffect(pressed) { if (pressed) { delay(150); pressed = false } }
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+        Image(
+            painter = painterResource(R.drawable.bmc_button),
+            contentDescription = "Support Kalc",
+            modifier = Modifier.width(KalcMetrics.SupportButtonWidth)
+                .graphicsLayer { scaleX = scale; scaleY = scale }
+                .clip(KalcDesign.Control)
+                .clickable {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    pressed = true
+                    onClick()
+                }
+                .padding(vertical = KraftSpacing.Spacing8),
         )
     }
 }
 
-/** The screen's point of view: an app glyph, its name, its promise and its version. */
 @Composable
-private fun IdentityCard(colors: ThemeColors) {
-    // The navigation transition already animates the screen in; the card stays static here.
+private fun DeveloperRow(colors: ThemeColors) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(KalcDesign.Card)
-            .background(colors.surface)
-            .border(KraftSpacing.BorderWidth, colors.separator.copy(alpha = 0.5f), KalcDesign.Card)
-            .padding(KraftSpacing.Spacing16),
+        Modifier.fillMaxWidth().padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing12),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(KraftSpacing.Spacing56)
-                .clip(KalcDesign.Card)
-                .background(colors.accentOrange),
-            contentAlignment = Alignment.Center,
-        ) {
-            Text(text = "=", style = SettingsType.IdentityGlyph, color = colors.onAccent)
-        }
-        Spacer(Modifier.width(KraftSpacing.Spacing16))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = "Kalc", style = SettingsType.IdentityName, color = colors.textPrimary)
-            Text(
-                text = "Private calculator — no ads, no trackers",
-                style = SettingsType.IdentityTagline,
-                color = colors.textSecondary,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Image(
+            painterResource(R.drawable.developer_avatar),
+            contentDescription = "Developer photo",
+            modifier = Modifier.size(KraftSpacing.TouchTarget).clip(KalcDesign.Control),
+        )
+        Spacer(Modifier.width(KraftSpacing.Spacing12))
+        Column {
+            Text("Kedhar", style = SettingsType.RowTitle.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
+            Text("Developer & Designer", style = SettingsType.RowSubtitle, color = colors.textSecondary)
         }
     }
 }
 
 @Composable
 private fun SettingsSectionHeader(title: String, colors: ThemeColors) {
-    Text(
-        text = title,
-        style = SettingsType.SectionHeader,
-        color = colors.textTertiary,
-        modifier = Modifier.padding(
-            start = KraftSpacing.Spacing4,
-            top = KraftSpacing.Spacing16,
-            bottom = KraftSpacing.Spacing8,
-        ),
-    )
+    Text(title, style = SettingsType.SectionHeader, color = colors.textTertiary,
+        modifier = Modifier.padding(start = KraftSpacing.Spacing4, top = KraftSpacing.Spacing24, bottom = KraftSpacing.Spacing8))
 }
 
 @Composable
 private fun SettingsGroup(colors: ThemeColors, content: @Composable ColumnScope.() -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(KalcDesign.Card)
-            .background(colors.surface)
-            .border(KraftSpacing.BorderWidth, colors.separator.copy(alpha = 0.5f), KalcDesign.Card),
+        Modifier.fillMaxWidth().clip(KalcDesign.Card).background(colors.surface)
+            .padding(vertical = KraftSpacing.Spacing4),
         content = content,
     )
 }
 
 @Composable
 private fun SettingsInsetDivider(colors: ThemeColors) {
-    HorizontalDivider(
-        thickness = KraftSpacing.BorderWidth,
+    HorizontalDivider(thickness = KalcMetrics.Hairline,
         color = colors.separator.copy(alpha = 0.5f),
-        modifier = Modifier.padding(start = KraftSpacing.Spacing16),
-    )
+        modifier = Modifier.padding(start = KraftSpacing.Spacing64))
 }
 
 @Composable
-private fun IconBadge(icon: ImageVector, colors: ThemeColors) {
-    Box(
-        modifier = Modifier
-            .size(KraftSpacing.Spacing32)
-            .clip(KalcDesign.Control)
-            .background(colors.surfaceTertiary),
-        contentAlignment = Alignment.Center,
+private fun SettingsNavRow(
+    title: String,
+    subtitle: String,
+    icon: ImageVector,
+    colors: ThemeColors,
+    onClick: () -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KraftSpacing.Spacing64).clickable(onClick = onClick)
+            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = colors.textSecondary,
-            modifier = Modifier.size(KraftIconSize.Small),
-        )
+        Box(Modifier.size(KraftSpacing.Spacing40).clip(KalcDesign.Control).background(colors.surfaceTertiary),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.textSecondary)
+        }
+        Spacer(Modifier.width(KraftSpacing.Spacing12))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = SettingsType.RowTitle, color = colors.textPrimary)
+            Text(subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary, maxLines = 1)
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.textTertiary)
     }
 }
 
 @Composable
-private fun SettingsInfoRow(title: String, subtitle: String, icon: ImageVector, colors: ThemeColors) {
+private fun SettingsInfoRow(title: String, subtitle: String, colors: ThemeColors) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = KraftSpacing.Spacing64)
+        Modifier.fillMaxWidth().heightIn(min = KraftSpacing.Spacing64)
             .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        IconBadge(icon, colors)
-        Spacer(Modifier.width(KraftSpacing.Spacing12))
-        Column(modifier = Modifier.weight(1f)) {
-            Text(text = title, style = SettingsType.RowTitle, color = colors.textPrimary)
-            Text(text = subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary)
+        Box(Modifier.size(KraftSpacing.Spacing40).clip(KalcDesign.Control).background(colors.surfaceTertiary),
+            contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Info, contentDescription = null, tint = colors.textSecondary)
         }
-        Icon(
-            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-            contentDescription = null,
-            tint = colors.textTertiary,
-            modifier = Modifier.size(KraftIconSize.Medium),
-        )
+        Spacer(Modifier.width(KraftSpacing.Spacing12))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = SettingsType.RowTitle, color = colors.textPrimary)
+            Text(subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary)
+        }
     }
 }
 
@@ -345,53 +544,172 @@ private fun SettingsSwitchRow(
     checked: Boolean,
     onCheckedChange: (Boolean) -> Unit,
     colors: ThemeColors,
-    reduceMotion: Boolean,
 ) {
-    val haptics = LocalHapticFeedback.current
-    val interactionSource = remember { MutableInteractionSource() }
-    val pressed by interactionSource.collectIsPressedAsState()
-    val scale by androidx.compose.animation.core.animateFloatAsState(
-        targetValue = if (pressed) KalcDesign.SheetPressScale else 1f,
-        animationSpec = KalcDesign.press(reduceMotion),
-        label = "row press",
-    )
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = KraftSpacing.Spacing64)
-            .clickable(
-                interactionSource = interactionSource,
-                indication = null,
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KraftSpacing.Spacing64)
+            .toggleable(
+                value = checked,
                 role = Role.Switch,
-                onClickLabel = "Toggle $title",
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onCheckedChange(!checked)
-                },
+                onValueChange = { onCheckedChange(it) },
             )
-            .semantics { contentDescription = title }
             .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(icon, colors)
-            Spacer(Modifier.width(KraftSpacing.Spacing12))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = title, style = SettingsType.RowTitle, color = colors.textPrimary)
-                Text(text = subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary)
+        Box(Modifier.size(KraftSpacing.Spacing40).clip(KalcDesign.Control).background(colors.surfaceTertiary),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.textSecondary)
+        }
+        Spacer(Modifier.width(KraftSpacing.Spacing12))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = SettingsType.RowTitle, color = colors.textPrimary)
+            Text(subtitle, style = SettingsType.RowSubtitle, color = colors.textSecondary)
+        }
+        Spacer(Modifier.width(KraftSpacing.Spacing8))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            modifier = Modifier.semantics { contentDescription = title },
+            colors = SwitchDefaults.colors(
+                checkedThumbColor = colors.onAccent,
+                checkedTrackColor = colors.accentOrange,
+                uncheckedThumbColor = colors.textTertiary,
+                uncheckedTrackColor = colors.surfaceTertiary,
+            ),
+        )
+    }
+}
+
+/** Binary/ternary choices: an inline segmented control, no dialog. */
+@Composable
+private fun SettingsSegmentedRow(
+    title: String,
+    options: List<Pair<String, String>>,
+    selected: String,
+    colors: ThemeColors,
+    preview: String? = null,
+    onSelect: (String) -> Unit,
+) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KraftSpacing.Spacing64)
+            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = SettingsType.RowTitle, color = colors.textPrimary, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            if (preview != null) Text(preview, style = SettingsType.RowSubtitle, color = colors.textTertiary, maxLines = 1)
+        }
+        Spacer(Modifier.width(KraftSpacing.Spacing8))
+        Row(
+            Modifier.width(KalcMetrics.SegmentWidthDp.dp * options.size)
+                .height(KraftSpacing.TouchTarget)
+                .clip(KalcDesign.Control).background(colors.surfaceTertiary),
+        ) {
+            options.forEach { (value, label) ->
+                val active = value == selected
+                Box(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(KalcDesign.Control)
+                        .background(if (active) colors.accentOrange else Color.Transparent)
+                        .clickable { onSelect(value) },
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(label, color = if (active) colors.onAccent else colors.textSecondary,
+                        style = SettingsType.RowSubtitle, maxLines = 1)
+                }
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = {
-                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                    onCheckedChange(it)
-                },
-                colors = SwitchDefaults.colors(
-                    checkedThumbColor = colors.onAccent,
-                    checkedTrackColor = colors.accentOrange,
-                    uncheckedThumbColor = colors.onAccent,
-                    uncheckedTrackColor = colors.surfaceTertiary,
-                ),
-            )
+        }
+    }
+}
+
+/** Output format is the one choice worth explaining, so it gets a proper described sheet. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun OutputFormatRow(selected: String, colors: ThemeColors, onSelect: (String) -> Unit) {
+    var show by remember { mutableStateOf(false) }
+    val label = when (selected) {
+        "SCIENTIFIC" -> "Scientific"
+        "ENGINEERING" -> "Engineering"
+        else -> "Normal"
+    }
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = KraftSpacing.Spacing64).clickable { show = true }
+            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing8),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text("Output format", style = SettingsType.RowTitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
+        Text(label, style = SettingsType.RowSubtitle, color = colors.textSecondary)
+        Spacer(Modifier.width(KraftSpacing.Spacing8))
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = colors.textTertiary)
+    }
+    if (show) {
+        ModalBottomSheet(
+            onDismissRequest = { show = false },
+            containerColor = colors.surface,
+            shape = KalcDesign.Sheet,
+            dragHandle = {
+                Box(
+                    Modifier.padding(top = KraftSpacing.Spacing8, bottom = KraftSpacing.Spacing4)
+                        .width(KraftSpacing.DragHandleWidth).height(KraftSpacing.Spacing6)
+                        .background(colors.textTertiary.copy(alpha = 0.35f), KalcDesign.Control),
+                )
+            },
+        ) {
+            Column(Modifier.fillMaxWidth().padding(horizontal = KraftSpacing.Spacing20, vertical = KraftSpacing.Spacing8)) {
+                Text("Output format", style = SettingsType.RowTitle.copy(fontWeight = FontWeight.SemiBold), color = colors.textPrimary)
+                listOf(
+                    "NORMAL" to ("Normal" to "12345"),
+                    "SCIENTIFIC" to ("Scientific" to "1.2345e4"),
+                    "ENGINEERING" to ("Engineering" to "12.345e3"),
+                ).forEach { (value, pair) ->
+                    Row(
+                        Modifier.fillMaxWidth().clickable { onSelect(value); show = false }
+                            .padding(vertical = KraftSpacing.Spacing12),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text(pair.first, style = SettingsType.RowTitle,
+                                color = if (value == selected) colors.accentOrange else colors.textPrimary)
+                            Text(pair.second, style = SettingsType.RowSubtitle, color = colors.textTertiary)
+                        }
+                        if (value == selected) Icon(Icons.Outlined.Check, "Selected", tint = colors.accentOrange)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Starting screen is the one choice with long labels and distinct destinations,
+ *  it gets its own stacked layout: a full title above two equal icon-bearing tiles. */
+@Composable
+private fun StartingScreenRow(value: String, colors: ThemeColors, onSelect: (String) -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing12)) {
+        Text("Starting screen", style = SettingsType.RowTitle, color = colors.textPrimary)
+        Spacer(Modifier.height(KraftSpacing.Spacing12))
+        Row(
+            Modifier.fillMaxWidth().height(KraftSpacing.TouchTarget).clip(KalcDesign.Control)
+                .background(colors.surfaceTertiary),
+        ) {
+            listOf(
+                Triple("CALCULATOR", "Calculator", Icons.Outlined.Calculate),
+                Triple("UNITS", "Units", Icons.Outlined.SwapHoriz),
+            ).forEach { (option, label, icon) ->
+                val active = option == value
+                Row(
+                    Modifier.weight(1f).fillMaxHeight()
+                        .clip(KalcDesign.Control)
+                        .background(if (active) colors.accentOrange else Color.Transparent)
+                        .clickable { onSelect(option) },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.Center,
+                ) {
+                    Icon(icon, null, tint = if (active) colors.onAccent else colors.textSecondary,
+                        modifier = Modifier.size(KraftIconSize.Small))
+                    Spacer(Modifier.width(KraftSpacing.Spacing8))
+                    Text(label, color = if (active) colors.onAccent else colors.textSecondary,
+                        style = SettingsType.RowSubtitle, maxLines = 1)
+                }
+            }
         }
     }
 }
@@ -404,51 +722,32 @@ private fun SettingsSliderRow(
     valueFloat: Float,
     range: ClosedFloatingPointRange<Float>,
     onChange: (Int) -> Unit,
-    description: String,
     colors: ThemeColors,
 ) {
-    val haptics = LocalHapticFeedback.current
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing12),
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = KraftSpacing.Spacing12, vertical = KraftSpacing.Spacing12),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            IconBadge(icon, colors)
-            Spacer(Modifier.width(KraftSpacing.Spacing12))
-            Text(
-                text = title,
-                style = SettingsType.RowTitle,
-                color = colors.textPrimary,
-                modifier = Modifier.weight(1f),
-            )
-            Box(
-                modifier = Modifier
-                    .clip(KalcDesign.Control)
-                    .background(colors.surfaceTertiary)
-                    .padding(horizontal = KraftSpacing.Spacing8, vertical = KraftSpacing.Spacing4),
-            ) {
-                Text(text = value, style = SettingsType.RowValue, color = colors.textSecondary)
-            }
+        Box(Modifier.size(KraftSpacing.Spacing40).clip(KalcDesign.Control).background(colors.surfaceTertiary),
+            contentAlignment = Alignment.Center) {
+            Icon(icon, contentDescription = null, tint = colors.textSecondary)
         }
-        Spacer(Modifier.height(KraftSpacing.Spacing8))
-        Slider(
-            value = valueFloat,
-            onValueChange = { onChange(it.roundToInt()) },
-            valueRange = range,
-            steps = 0,
-            colors = SliderDefaults.colors(
-                thumbColor = colors.accentOrange,
-                activeTrackColor = colors.accentOrange,
-                inactiveTrackColor = colors.surfaceTertiary,
-            ),
-            onValueChangeFinished = {
-                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-            },
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = KraftSpacing.TouchTarget)
-                .semantics { contentDescription = description },
-        )
+        Spacer(Modifier.width(KraftSpacing.Spacing12))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(title, style = SettingsType.RowTitle, color = colors.textPrimary, modifier = Modifier.weight(1f))
+                Text(value, style = SettingsType.RowSubtitle, color = colors.textSecondary)
+            }
+            Slider(
+                value = valueFloat,
+                onValueChange = { onChange(it.toInt()) },
+                valueRange = range,
+                colors = SliderDefaults.colors(
+                    thumbColor = colors.accentOrange,
+                    activeTrackColor = colors.accentOrange,
+                    inactiveTrackColor = colors.surfaceTertiary,
+                ),
+            )
+        }
     }
 }

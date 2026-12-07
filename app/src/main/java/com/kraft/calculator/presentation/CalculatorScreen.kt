@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -26,13 +27,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Straighten
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.platform.SoftwareKeyboardController
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -58,7 +64,7 @@ import com.kraft.ui.tokens.KraftTypeScale
 
 
 /** Full screens push onto a navigation stack. History stays a transient sheet. */
-private enum class KalcRoute { CALCULATOR, TOOLS, SETTINGS }
+private enum class KalcRoute { CALCULATOR, UNITS, SETTINGS, PRIVACY }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -67,12 +73,25 @@ fun CalculatorScreen(
     modifier: Modifier = Modifier,
     colors: ThemeColors? = null,
 ) {
+    val ready by viewModel.ready.collectAsState()
     val state by viewModel.state.collectAsState()
     val settings by viewModel.settings.collectAsState(initial = com.kraft.calculator.data.AppSettings())
     val activeColors: ThemeColors = colors ?: LocalThemeColors.current
     val reduceMotion = rememberReduceMotion()
 
+    if (!ready) {
+        Box(Modifier.fillMaxSize().background(activeColors.background))
+        return
+    }
     var route by remember { mutableStateOf(KalcRoute.CALCULATOR) }
+    var routeInitialized by remember { mutableStateOf(false) }
+    LaunchedEffect(ready, settings.startingScreen) {
+        if (ready && !routeInitialized) {
+            route = if (settings.startingScreen == "UNITS") KalcRoute.UNITS else KalcRoute.CALCULATOR
+            routeInitialized = true
+        }
+    }
+    var unitsSeed by remember { mutableStateOf<String?>(null) }
     var showHistory by remember { mutableStateOf(false) }
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val snackbarHostState = remember { SnackbarHostState() }
@@ -103,9 +122,16 @@ fun CalculatorScreen(
                     colors = activeColors,
                     snackbarHostState = snackbarHostState,
                     onButton = viewModel::onButtonPressed,
-                    onTools = { route = KalcRoute.TOOLS },
+                    onCursorChange = viewModel::setCursor,
+                    onConvert = { value -> unitsSeed = value; route = KalcRoute.UNITS },
+                    onPaste = viewModel::pasteExpression,
+                    onReplace = viewModel::replaceExpression,
+                    onApplyFix = viewModel::applyFix,
+                    onResultAction = viewModel::applyResultAction,
+                    onUnits = { unitsSeed = null; route = KalcRoute.UNITS },
                     onSettings = { route = KalcRoute.SETTINGS },
                     onHistory = { showHistory = true },
+                    showHistoryButton = settings.historyViewButton,
                     showHistory = showHistory,
                     sheetState = sheetState,
                     onDismissHistory = { showHistory = false },
@@ -116,13 +142,25 @@ fun CalculatorScreen(
                     onClearHistory = viewModel::clearHistory,
                     onDeleteEntry = viewModel::deleteHistoryEntry,
                 )
-                KalcRoute.TOOLS -> ConverterScreen(
+                KalcRoute.UNITS -> ConverterScreen(
                     onBack = { route = KalcRoute.CALCULATOR },
+                    initialValue = unitsSeed,
                     colors = activeColors,
+                    currencyApiUrl = settings.currencyApiUrl,
+                    unitSorting = settings.unitSorting,
+                    favoritesOnly = settings.favoritesOnly,
+                    hiddenCategories = settings.hiddenCategories,
+                    favoriteUnits = settings.favoriteUnits,
+                    viewModel = viewModel,
                 )
                 KalcRoute.SETTINGS -> SettingsScreen(
                     viewModel = viewModel,
                     onBack = { route = KalcRoute.CALCULATOR },
+                    onPrivacy = { route = KalcRoute.PRIVACY },
+                    colors = activeColors,
+                )
+                KalcRoute.PRIVACY -> PrivacyScreen(
+                    onBack = { route = KalcRoute.SETTINGS },
                     colors = activeColors,
                 )
             }
@@ -135,6 +173,12 @@ fun CalculatorScreen(
     }
 }
 
+/** Keeps the editable readout from opening the IME; native selection still works. */
+private object HiddenKeyboard : SoftwareKeyboardController {
+    override fun show() = Unit
+    override fun hide() = Unit
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun CalculatorHome(
@@ -143,9 +187,16 @@ private fun CalculatorHome(
     colors: ThemeColors,
     snackbarHostState: SnackbarHostState,
     onButton: (String) -> Unit,
-    onTools: () -> Unit,
+    onCursorChange: (Int) -> Unit,
+    onConvert: (String) -> Unit,
+    onPaste: (String) -> Unit,
+    onReplace: (String) -> Unit,
+    onApplyFix: () -> Unit,
+    onResultAction: (String) -> Unit,
+    onUnits: () -> Unit,
     onSettings: () -> Unit,
     onHistory: () -> Unit,
+    showHistoryButton: Boolean,
     showHistory: Boolean,
     sheetState: SheetState,
     onDismissHistory: () -> Unit,
@@ -165,32 +216,18 @@ private fun CalculatorHome(
         Column(Modifier.fillMaxSize()) {
             DisplayCornerControls(
                 mode = state.mode,
+                showHistoryButton = showHistoryButton,
                 onModeChange = { onButton("MODE") },
-                onTools = onTools,
+                onUnits = onUnits,
                 onHistory = onHistory,
                 onSettings = onSettings,
                 colors = colors,
             )
 
-            // Fixed slot reserved in BOTH modes. Scientific fills it with DEG/etc; Basic leaves
-            // it empty. Reserving it unconditionally keeps the display and keypad at identical
-            // positions across a switch — no jump, not even a few pixels.
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(KraftSpacing.Spacing32),
-                contentAlignment = Alignment.CenterEnd,
-            ) {
-            androidx.compose.foundation.layout.Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.Center,
-            ) {
-            AnimatedVisibility(
-                visible = state.mode == CalculatorMode.SCIENTIFIC,
-                enter = if (reduceMotion) fadeIn() else fadeIn() + slideInHorizontally { it / 12 },
-                exit = if (reduceMotion) fadeOut() else fadeOut() + slideOutHorizontally { it / 12 },
-            ) {
-                val status = buildList {
+            // Status rides as an overlay inside the display now. It no longer consumes a 32dp
+            // dead band in Basic, and because it is overlaid the geometry is identical in both modes.
+            val status = if (state.mode == CalculatorMode.SCIENTIFIC) {
+                buildList {
                     add(
                         when (state.angleMode) {
                             AngleMode.DEGREE -> "DEG"
@@ -205,30 +242,28 @@ private fun CalculatorHome(
                     if (state.isSDMode) add("SD")
                     if (state.isDCMode) add("d/c")
                     if (state.memory.signum() != 0) add("M")
-                }
-                Text(
-                    text = status.joinToString(" · "),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontSize = DisplayFontSizes.status,
-                    color = colors.textTertiary,
-                    textAlign = TextAlign.End,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            horizontal = KraftSpacing.Spacing20,
-                            vertical = KraftSpacing.Spacing4,
-                        )
-                        .semantics {
-                            contentDescription = "Calculator status: ${status.joinToString(", ")}"
-                        },
-                )
-            }
-            }
-            }
+                }.joinToString(" · ")
+            } else ""
 
+            CompositionLocalProvider(LocalSoftwareKeyboardController provides HiddenKeyboard) {
             CalculatorDisplay(
-                expression = state.expression,
+                expression = state.displayExpression,
                 result = state.result,
+                cursor = state.cursor,
+                onCursorChange = onCursorChange,
+                fix = state.fix,
+                onApplyFix = onApplyFix,
+                precision = settings.decimalPrecision,
+                grouping = settings.digitGrouping,
+                decimalSeparator = settings.decimalSeparator,
+                groupingSeparator = settings.groupingSeparator,
+                middleZero = settings.middleZero,
+                fractionalOutput = settings.fractionalOutput,
+                outputFormat = settings.outputFormat,
+                onConvert = onConvert,
+                onPaste = onPaste,
+                onReplace = onReplace,
+                onResultAction = onResultAction,
                 error = state.error,
                 mode = state.mode,
                 history = state.history,
@@ -242,12 +277,14 @@ private fun CalculatorHome(
                 isDCMode = state.isDCMode,
                 memory = state.memory,
                 angleMode = state.angleMode,
+                status = status,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(DisplayZone.height),
+                    .height(DisplayZone.height + KraftSpacing.Spacing32),
                 colors = colors,
                 snackbarHostState = snackbarHostState,
             )
+            }
 
 
             BoxWithConstraints(
@@ -278,12 +315,12 @@ private fun CalculatorHome(
                             CalculatorMode.BASIC -> BasicKeypad(
                                 onButtonPressed = onButton,
                                 keypadHeight = keypadHeight,
+                                acLabel = if (settings.acButton) "AC" else "C",
                                 colors = colors,
                             )
                             CalculatorMode.SCIENTIFIC -> ScientificKeypad(
                                 onButtonPressed = onButton,
                                 keypadHeight = keypadHeight,
-                                angleMode = state.angleMode,
                                 isSecondMode = state.isSecondMode,
                                 isAlphaMode = state.isAlphaMode,
                                 isHypMode = state.isHypMode,
@@ -318,6 +355,8 @@ private fun CalculatorHome(
             ) {
                 HistorySheet(
                     history = state.history,
+                    partial = settings.partialHistoryView,
+                    stepped = settings.steppedHistoryView,
                     onClearAll = onClearHistory,
                     onDeleteEntry = onDeleteEntry,
                     onSelectEntry = onSelectEntry,
@@ -329,7 +368,7 @@ private fun CalculatorHome(
 }
 
 /**
- * Mode switching as a first-party segmented control living inside the readout area — no header,
+ * Mode switching as a segmented control living inside the readout area, no header,
  * no app bar. A neutral track carries a spring-sliding thumb; the selected label takes primary
  * weight. Haptics on press, and Reduce Motion snaps the thumb instead of sliding it.
  */
@@ -342,52 +381,71 @@ private fun PolishedModeSwitch(
     val reduceMotion = rememberReduceMotion()
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     val isSci = mode == CalculatorMode.SCIENTIFIC
-
-    // The control morphs from a pill in Basic to a sharp rectangle in Scientific.
-    val trackRadius by animateDpAsState(
-        targetValue = if (isSci) KraftSpacing.Spacing12 else KraftSpacing.Spacing24,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
-        label = "mode track radius",
+    val basicInteraction = remember { MutableInteractionSource() }
+    val sciInteraction = remember { MutableInteractionSource() }
+    val basicPressed by basicInteraction.collectIsPressedAsState()
+    val sciPressed by sciInteraction.collectIsPressedAsState()
+    val density = LocalDensity.current
+    val pressed = basicPressed || sciPressed
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed) KalcDesign.SheetPressScale else 1f,
+        animationSpec = KalcDesign.press(reduceMotion),
+        label = "mode thumb press",
     )
+
+    // Fixed pill geometry in both modes. Only the thumb moves; the track never changes shape.
+    // 48dp matches Material3's IconButton minimum, so all four controls share one height.
     BoxWithConstraints(
         modifier = Modifier
             .width(KraftSpacing.Spacing56 * 3)
-            .clip(RoundedCornerShape(trackRadius))
-            .background(colors.surfaceTertiary)
-            .padding(KraftSpacing.Spacing4),
+            .height(KraftSpacing.Spacing48)
+            .clip(RoundedCornerShape(KraftSpacing.Spacing48 / 2))
+            .background(colors.surfaceTertiary),
     ) {
         val segmentWidth = maxWidth / 2
+        val thumbShape = RoundedCornerShape(KraftSpacing.Spacing40 / 2)
+        // Uniform 4dp inset on every side makes the thumb concentric with the track's outline.
+        // A 2dp inset on the x axis left the border uneven and read as a cheap segmented control.
         val thumbOffset by animateDpAsState(
-            targetValue = if (isSci) segmentWidth else 0.dp,
-            animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.6f, stiffness = 500f),
+            targetValue = KraftSpacing.Spacing4 + if (isSci) segmentWidth else 0.dp,
+            animationSpec = if (reduceMotion) snap() else spring(
+                dampingRatio = Spring.DampingRatioNoBouncy,
+                stiffness = Spring.StiffnessMedium,
+            ),
             label = "mode thumb",
         )
         Box(
             modifier = Modifier
-                .offset(x = thumbOffset)
-                .width(segmentWidth)
-                .height(KraftSpacing.TouchTarget)
-                .clip(RoundedCornerShape(trackRadius))
-                .background(colors.segmentSelected),
+                .offset { IntOffset((thumbOffset.value * density.density).toInt(), (KraftSpacing.Spacing4.value * density.density).toInt()) }
+                .width(segmentWidth - KraftSpacing.Spacing8)
+                .height(KraftSpacing.Spacing40)
+                .graphicsLayer { scaleX = pressScale; scaleY = pressScale }
+                .shadow(
+                    elevation = KraftSpacing.Spacing2,
+                    shape = thumbShape,
+                    spotColor = Color.Black.copy(alpha = 0.35f),
+                    ambientColor = Color.Black.copy(alpha = 0.2f),
+                )
+                .background(colors.segmentSelected, thumbShape),
         )
-        Row(modifier = Modifier.height(KraftSpacing.TouchTarget)) {
-            ModeSegment("Basic", selected = !isSci, colors) {
+        Row(modifier = Modifier.fillMaxHeight()) {
+            ModeSegment("Basic", selected = !isSci, colors, basicInteraction) {
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 if (isSci) onModeChange()
             }
-            ModeSegment("Sci", selected = isSci, colors) {
+            ModeSegment("Sci", selected = isSci, colors, sciInteraction) {
                 haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                 if (!isSci) onModeChange()
             }
         }
     }
 }
-
 @Composable
 private fun RowScope.ModeSegment(
     label: String,
     selected: Boolean,
     colors: ThemeColors,
+    interactionSource: MutableInteractionSource,
     onClick: () -> Unit,
 ) {
     val description = if (label == "Basic") {
@@ -396,36 +454,48 @@ private fun RowScope.ModeSegment(
         if (selected) "Scientific mode, selected" else "Switch to Scientific mode"
     }
     val labelColor by animateColorAsState(
-        targetValue = if (selected) colors.onSegmentSelected else colors.textSecondary,
-        animationSpec = if (rememberReduceMotion()) snap() else spring(stiffness = 400f),
+        targetValue = if (selected) colors.onSegmentSelected else colors.textTertiary,
+        animationSpec = if (rememberReduceMotion()) snap() else spring(
+            dampingRatio = Spring.DampingRatioNoBouncy,
+            stiffness = Spring.StiffnessMedium,
+        ),
         label = "mode label color",
     )
     Box(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clickable(onClick = onClick, role = Role.Tab, onClickLabel = description)
+            .clickable(
+                onClick = onClick,
+                role = Role.Tab,
+                onClickLabel = description,
+                interactionSource = interactionSource,
+                indication = null,
+            )
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(
             text = label,
-            style = MaterialTheme.typography.labelLarge.copy(fontFamily = KalcFontFamily),
+            style = MaterialTheme.typography.labelLarge.copy(
+                fontFamily = KalcFontFamily,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            ),
             color = labelColor,
         )
     }
 }
 
 /**
- * No header surface at all. The Basic/Sci switch and the menu are quiet typography in the
- * display's top corners — the calculator is just readout and keypad, as a first-party tool would
- * be. Both controls keep the same content descriptions, so behaviour and tests are unchanged.
+ * No header surface. The Basic/Sci switch and the action buttons sit in the display's
+ * top corners, so the calculator is just readout and keypad.
  */
 @Composable
 private fun DisplayCornerControls(
     mode: CalculatorMode,
+    showHistoryButton: Boolean,
     onModeChange: () -> Unit,
-    onTools: () -> Unit,
+    onUnits: () -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
     colors: ThemeColors,
@@ -440,12 +510,11 @@ private fun DisplayCornerControls(
     ) {
         PolishedModeSwitch(mode, onModeChange, colors)
 
-        // Three direct actions — no overflow menu, no extra tap.
+        // Three direct actions, no overflow menu, no extra tap.
         Row(horizontalArrangement = Arrangement.spacedBy(KraftSpacing.Spacing8)) {
-            val scientific = mode == CalculatorMode.SCIENTIFIC
-            DirectAction(Icons.Outlined.SwapHoriz, "Tools", colors, scientific, onTools)
-            DirectAction(Icons.Outlined.History, "History", colors, scientific, onHistory)
-            DirectAction(Icons.Outlined.Settings, "Settings", colors, scientific, onSettings)
+            DirectAction(Icons.Outlined.Straighten, "Units", colors, onUnits)
+            if (showHistoryButton) DirectAction(Icons.Outlined.History, "History", colors, onHistory)
+            DirectAction(Icons.Outlined.Settings, "Settings", colors, onSettings)
         }
     }
 }
@@ -455,20 +524,13 @@ private fun DirectAction(
     icon: ImageVector,
     label: String,
     colors: ThemeColors,
-    scientific: Boolean,
     onClick: () -> Unit,
 ) {
-    val reduceMotion = rememberReduceMotion()
-    val radius by animateDpAsState(
-        targetValue = if (scientific) KraftSpacing.Spacing12 else KraftSpacing.TouchTarget / 2,
-        animationSpec = if (reduceMotion) snap() else spring(dampingRatio = 0.7f, stiffness = 400f),
-        label = "action radius",
-    )
     IconButton(
         onClick = onClick,
         modifier = Modifier
             .size(KraftSpacing.TouchTarget)
-            .clip(RoundedCornerShape(radius))
+            .clip(RoundedCornerShape(KraftSpacing.TouchTarget / 2))
             .background(colors.surfaceTertiary),
     ) {
         Icon(imageVector = icon, contentDescription = label, tint = colors.textSecondary)

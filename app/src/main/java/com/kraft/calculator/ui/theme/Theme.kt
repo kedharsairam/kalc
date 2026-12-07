@@ -13,7 +13,7 @@ import com.kraft.calculator.data.AppTheme
 import com.kraft.ui.tokens.KraftRadius
 
 /**
- * Material colour scheme for the few stock components we still use (switches,
+ * Material colour scheme for the stock components still in use (switches,
  * sliders, dialogs, sheets). Kept neutral on purpose: the keypad's orange lives
  * in [ThemeColors] and is never promoted to a global Material accent.
  */
@@ -56,15 +56,12 @@ val KraftShapes = Shapes(
     extraLarge = RoundedCornerShape(KraftRadius.Hero),
 )
 
-/**
- * Maps a persisted [AppTheme] to system-following colours.
- *
- * The in-app theme picker is gone, so [theme] is intentionally ignored: the
- * parameter stays only for source/data compatibility with stored settings.
- */
-@Suppress("UNUSED_PARAMETER")
-fun ThemeColors.fromTheme(theme: AppTheme, systemIsDark: Boolean): ThemeColors {
-    return if (systemIsDark) KraftThemeColors.dark else KraftThemeColors.light
+/** Maps a persisted [AppTheme] to the active palette. */
+fun ThemeColors.fromTheme(theme: AppTheme, systemIsDark: Boolean): ThemeColors = when (theme) {
+    AppTheme.SYSTEM -> if (systemIsDark) KraftThemeColors.dark else KraftThemeColors.light
+    AppTheme.LIGHT -> KraftThemeColors.light
+    AppTheme.DARK -> KraftThemeColors.dark
+    AppTheme.AMOLED -> KraftThemeColors.amoledGrey
 }
 
 /** Active colours for the current tree, always light or dark (never a custom scheme). */
@@ -75,8 +72,11 @@ fun KraftTheme(
     colors: ThemeColors = KraftThemeColors.light,
     content: @Composable () -> Unit,
 ) {
-    val colorScheme = if (colors == KraftThemeColors.dark || colors == KraftThemeColors.amoledGrey)
-        DarkColorScheme else LightColorScheme
+    // Derive the scheme from the actual background so a copy() with dynamic accents
+    // still resolves dark. Identity comparison failed once colours were copied.
+    val bg = colors.background
+    val luminance = 0.2126f * bg.red + 0.7152f * bg.green + 0.0722f * bg.blue
+    val colorScheme = if (luminance < 0.5f) DarkColorScheme else LightColorScheme
 
     CompositionLocalProvider(LocalThemeColors provides colors) {
         MaterialTheme(

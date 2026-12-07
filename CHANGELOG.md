@@ -1,72 +1,70 @@
 # Changelog
 
-## [2.4.0] — 2026-12-04
-
-- **Unlimited arithmetic.** The engine moved from `Double` to `BigDecimal` at 100-digit precision.
-  No overflow ceiling, no factorial-170 cap, no 15-digit precision cap. Integer results print every
-  digit instead of switching to scientific notation, so a long value never reads as capped.
-- **Zero-jump mode switching.** Display and keypad geometry are identical in both modes: the
-  Scientific status line sits in a slot reserved in Basic too. The switch is one coordinated motion —
-  spring thumb, morphing header shapes, eased label colour, fading status and a directional keypad
-  cross-slide. Reduce Motion collapses it to fades.
-- **Direct top bar.** Tools, History and Settings are one-tap buttons, not an overflow menu. Shape
-  follows mode: circular with a pill control in Basic; sharp 12dp rectangles in Scientific, matching
-  the Scientific keypad.
-- **Tools rebuilt.** A grouped picker opens dedicated Unit / EMI / GST screens. Input fields show a
-  caret and underline, and the From/To picker uses a bottom sheet — fixing a nested-scroll crash.
-- **Gesture-nav inset.** Keys sit above the system gesture line.
-- 79 unit tests (+4) and 7 device tests pass.
-
-- Fixed silent plaintext history fallback: Keystore-owned IVs, fail-closed writes and legacy
-  re-encryption; added instrumented crypto tests and backup-rule tests.
-- Replaced public debug-key release signing with a private keystore and CI secrets; release assets
-  now include SHA-256 checksums.
-- Corrected arithmetic defects (unary minus, percent, tan singularities, hyperbolic stability, EMI,
-  US cup, small-value formatting) with regression tests.
-- Made kraft-lint CI rules enforced and pinned the composite-build checkout.
 All notable changes to Kalc are documented here.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
-## [2.2.0] — 2026-09-21
+## [2.5.0] - 2026-12-07
+
+### Changed
+- Settings restructured into grouped sub-screens for Calculator, Unit converter, General and History, with proper pills, switches, dialogs and a shared Support and About treatment.
+- App state restores before first paint, so the selected mode and starting screen never flash Basic or the calculator on cold start.
+- System back in Settings now returns to the Settings root from a sub-screen, matching the top-bar arrow.
+- Currency conversion fails closed when a rate is missing instead of showing the input as a valid 1:1 result.
+- Input transcription, live validation and fix suggestions moved to a pure domain helper, testable on the JVM.
+- Keypad labels stay intact at 2x system font scale.
+- Contrast on orange keys and selected controls raised from 2.2:1 to 9.55:1, with proper toggle, checkbox and button roles for screen readers.
+- Instrumented tests now run in CI on an emulator, and test state is reset between cases.
+
+### Fixed
+- Fuel consumption conversions were wrong by a factor of 100 or more in both directions; all 24 categories now pass a 51,449-pair round-trip sweep and 13 physical reference checks.
+- `asin(1.000)` and `acos(1.000)` returned a division error or a tiny non-zero value; `0^−0.5` silently returned zero. All three now behave correctly.
+- NaN and Infinity no longer pass through unit conversion as valid results.
+- `kalc_app_state.preferences_pb` was leaking into Android backups; it is now excluded.
+- Dynamic colours selected the light Material scheme on dark devices.
+- Release checksums were generated against a file name that no longer existed after rename, so verification always failed.
+- The release workflow hardcoded an apksigner build-tools version that may not exist on the runner.
+
+### Removed
+- The home-screen widget. All Glance code, resources, strings and the provider registration were removed.
+
+## [2.4.0] - 2026-12-04
+
+- Unlimited arithmetic. The engine moved from `Double` to `BigDecimal` at 100-digit precision, so integer results print every digit instead of switching to scientific notation.
+- Zero-jump mode switching. Display and keypad geometry are identical in both modes, and Reduce Motion collapses the transition to fades.
+- Direct top bar. Tools, History, and Settings are one-tap buttons. Shape follows mode: circular with a pill control in Basic, sharp rectangles in Scientific.
+- Tools rebuilt. A grouped picker opens dedicated Unit, EMI, and GST screens. Input fields show a caret and underline, and the From/To picker uses a bottom sheet to avoid nested-scroll crashes.
+- Gesture-nav inset. Keys sit above the system gesture line.
+- Fixed silent plaintext history fallback. The Keystore now owns the IV, writes fail closed, and legacy rows are re-encrypted on launch.
+- Release signing moved from a public debug key to a private keystore. Release assets include SHA-256 checksums.
+- Corrected arithmetic defects: unary minus, percent, tangent singularities, hyperbolic stability, EMI extremes, the US cup definition, and small-value formatting.
+
+## [2.2.0] - 2026-09-21
 
 ### Added
 - AES-256-GCM encrypted calculation history (AndroidKeyStore)
 - Room database for history persistence
-- DataStore for app settings (theme, precision, history size, vibration)
-- 9-category unit converter (length, mass, temperature, speed, volume, area, time, digital storage, fuel consumption)
-- Loan EMI calculator with India GST (CGST/SGST/IGST split)
+- DataStore for app settings
+- Unit converter with 9 categories
+- Loan EMI calculator with India GST (CGST, SGST, IGST)
 - DMS input and decimal-to-DMS conversion
 - Decimal-to-fraction conversion
 - Engineering notation mode
-- Variable assignment (`name = expression`) with session-persistent storage
-- Memory functions (MC, MR, M+, M−)
-- AMOLED dark theme variant
-- Apple-inspired theme system (light/dark/system/amoled) with KraftTokens
-- PRIVACY.md
+- Variable assignment (`name = expression`) with session persistence
+- Memory functions (MC, MR, M+, M-)
 
 ### Changed
-- Theme picker wired to settings (was hardcoded dark)
-- CalculatorScreen now reads active theme from AppTheme settings
-- Settings screen now shows theme selector (System/Dark/Light/Amoled)
-- CI now runs `testDebugUnitTest` alongside assemble + lint
-- proguard-rules.pro cleared of leftover Flutter rules
-- File renames: HistoryRepository2.kt → RoomHistoryRepository.kt, HistoryRepository.kt → LegacyHistoryRepository.kt
-- Duplicate LaunchedEffect import removed from CalculatorDisplay
+- Calculator screen reads the active theme from settings
+- CI runs unit tests alongside assemble and lint
 
 ### Fixed
-- SaveHistory now uses configured history size from settings (was hardcoded 100)
-- RoomHistoryRepository.migrateIfNeeded race condition fixed (migrated flag set inside synchronized block)
-- Duplicate LaunchedEffect import in CalculatorDisplay.kt removed
-- CI: removed flaky setup-android, JDK 17→21
-- Keyboard overlap in converter: imePadding on scroll columns
-- Badge text contrast: black on green/yellow/orange (WCAG)
+- History size now comes from settings instead of a hardcoded value
+- Room history migration race condition
+- Keyboard overlap in converter
+- Badge text contrast
 
-### Removed
-- Dead file: HistoryRepository2.kt (renamed to RoomHistoryRepository.kt)
-
-## [2.1.0] — 2026-03-15
+## [2.1.0] - 2026-03-15
 
 ### Added
 - Glance widget
@@ -74,34 +72,32 @@ Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
 ### Changed
 - Room history database migration
-- Swipe-delete replaced with visible delete button (no stuck states)
+- Swipe-delete replaced with a visible delete button
 - History entries left-aligned for scannability
 - History panel: single header, count badge, timestamps, monospace results
-- BuildConfig generation enabled (AGP 8+)
 
-## [2.0.0] — 2025-06-01
+## [2.0.0] - 2025-06-01
 
 ### Added
-- Room history + DataStore settings infrastructure
+- Room history and DataStore settings
 - Glance widget
-- Unit converter (9 categories, Fossify pattern)
-- EMI + GST finance calculators
+- Unit converter
+- EMI and GST finance calculators
 - Settings screen with vibration toggle
 
 ### Changed
-- Backup rules added (history + settings excluded from cloud backup)
-- Dependency updates, AGP 8.9.1
+- Backup rules exclude history and settings from cloud backup
 
-## [1.0.1] — 2025-01-15
+## [1.0.1] - 2025-01-15
 
 ### Fixed
 - Build configuration
 
-## [1.0.0] — 2024-06-01
+## [1.0.0] - 2024-06-01
 
 ### Added
 - Initial release
-- Basic + Scientific calculator modes
+- Basic and scientific calculator modes
 - Trigonometry (DEG/RAD/GRAD)
 - Logarithms, exponentials, powers, roots
 - Factorial, nCr, nPr

@@ -27,6 +27,9 @@ interface HistoryDao {
     @Query("SELECT * FROM history ORDER BY timestamp DESC LIMIT :limit")
     suspend fun getRecent(limit: Int): List<HistoryEntity>
 
+    @Query("SELECT * FROM history ORDER BY timestamp DESC")
+    suspend fun getAll(): List<HistoryEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(entity: HistoryEntity)
 

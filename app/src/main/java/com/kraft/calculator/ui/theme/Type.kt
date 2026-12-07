@@ -11,8 +11,8 @@ import com.kraft.ui.tokens.KraftTypeScale
 import androidx.compose.ui.unit.dp
 
 /**
- * Inter — an open, SF Pro-adjacent UI face. Bundled so the app keeps its typography offline and
- * does not fall back to Roboto, which reads as stock Android rather than first-party.
+ * Inter, an open, SF Pro-adjacent UI face. Bundled so the app keeps its typography offline and
+ * does not fall back to Roboto, so the face stays consistent across devices.
  */
 val KalcFontFamily = FontFamily(Font(R.font.inter))
 
@@ -35,7 +35,7 @@ val KraftTypography = Typography(
 )
 // ─── Display font sizes ──────────────────────────────────────────────────────
 // Calculator-display-specific type scale.
-// The hero result is intentionally larger than the standard KraftTypography scale — it is the
+// The hero result is intentionally larger than the standard KraftTypography scale, it is the
 // primary read-out element and must occupy the display zone, not sit as small text in a void.
 // Expression sizes are adaptive: shorter expressions render larger for visual weight.
 object DisplayFontSizes {
@@ -51,14 +51,14 @@ object DisplayFontSizes {
     val badge = KraftTypeScale.Badge
 
   /**
-   * Secondary money readouts — converter results, EMI and GST figures. Bold monospace at
+   * Secondary money readouts, converter results, EMI and GST figures. Bold monospace at
    * 36sp: the same tabular figures as the 57sp hero, one step down because these screens
    * show several figures at once and five heroes would compete rather than reinforce.
    */
   val resultReadout = 36.sp
 
   /**
-   * Past results in history — 24sp Bold monospace. Smaller than the live readouts because a
+   * Past results in history, 24sp Bold monospace. Smaller than the live readouts because a
    * history card shows several entries and five 36sp figures would compete; larger than body
    * because the result is what the eye lands on. Same tabular figures, one step down.
    */
@@ -66,7 +66,7 @@ object DisplayFontSizes {
 
   /**
    * Compact scientific-mode status (angle mode, SHIFT/ALPHA/HYP...). Shown only when the
-   * scientific keypad is active, as plain muted text — never as a bar of coloured badges.
+   * scientific keypad is active, as plain muted text, never as a bar of coloured badges.
    */
   val status = KraftTypeScale.Caption1
 }
@@ -78,7 +78,7 @@ object DisplayWeight {
 }
 
 /**
- * The history rationale line — the longest text on a history card, and the one the app
+ * The history rationale line, the longest text on a history card, and the one the app
  * exists to preserve. 14sp with 20sp leading: 13 crowds stacked marks in the scripts this
  * app renders, 15 pushes the card past one screen on small phones, and the leading is what
  * keeps multi-line entries readable rather than the size.

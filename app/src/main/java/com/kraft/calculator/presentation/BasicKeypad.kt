@@ -24,6 +24,7 @@ fun BasicKeypad(
     onButtonPressed: (String) -> Unit,
     keypadHeight: Dp,
     modifier: Modifier = Modifier,
+    acLabel: String = "AC",
     colors: ThemeColors = if (isSystemInDarkTheme()) KraftThemeColors.dark else KraftThemeColors.light,
 ) {
     val gap = KeypadSizing.GridGap
@@ -41,7 +42,7 @@ fun BasicKeypad(
                 .padding(bottom = gap),
         ) {
             val rows = listOf(
-                listOf("⌫", "AC", "%", "÷"),
+                listOf("⌫", acLabel, "%", "÷"),
                 listOf("7", "8", "9", "×"),
                 listOf("4", "5", "6", "−"),
                 listOf("1", "2", "3", "+"),
@@ -66,7 +67,7 @@ private fun KeyRow(
     lastRow: Boolean = false,
 ) {
     fun style(label: String) = when (label) {
-        "⌫", "AC", "%", "±" -> CalculatorButtonStyle.UTILITY
+        "⌫", "AC", "C", "%", "±" -> CalculatorButtonStyle.UTILITY
         "÷", "×", "−", "+" -> CalculatorButtonStyle.OPERATOR
         "=" -> CalculatorButtonStyle.EQUALS
         else -> CalculatorButtonStyle.NUMBER

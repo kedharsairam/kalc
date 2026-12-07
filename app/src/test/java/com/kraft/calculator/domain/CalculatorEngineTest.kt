@@ -381,7 +381,7 @@ class CalculatorEngineTest {
         val raw = CalculatorEngine.evaluate("200!")
         assertFalse(raw.contains("Overflow"))
         assertFalse(raw.contains("Infinity"))
-        // 200! is ~7.89e374 — well past the old n>170 cap.
+        // 200! is ~7.89e374, far beyond the earlier n>170 limit.
         assertEquals(374, decimalExponent(evalBd("200!")))
 
         var exact = BigInteger.ONE

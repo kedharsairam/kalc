@@ -2,6 +2,7 @@ package com.kraft.calculator.data
 
 import android.content.Context
 import android.content.SharedPreferences
+import androidx.core.content.edit
 import com.kraft.calculator.domain.CalculationEntry
 
 class HistoryRepository(context: Context) {
@@ -11,9 +12,8 @@ class HistoryRepository(context: Context) {
 
     fun loadHistory(): List<CalculationEntry> {
         val allKeys = prefs.getString(KEYS_KEY, null) ?: return emptyList()
-        val keys = allKeys.split(SEPARATOR)
         val entries = mutableListOf<CalculationEntry>()
-        for (key in keys) {
+        for (key in allKeys.split(SEPARATOR)) {
             val json = prefs.getString(key, null) ?: continue
             try {
                 entries.add(CalculationEntry.fromJson(json))
@@ -23,33 +23,20 @@ class HistoryRepository(context: Context) {
     }
 
     fun saveHistory(entries: List<CalculationEntry>) {
-        val editor = prefs.edit()
-        // Clear old entries
-        val oldKeys = prefs.getString(KEYS_KEY, null)
-        if (oldKeys != null) {
-            for (key in oldKeys.split(SEPARATOR)) {
-                editor.remove(key)
-            }
+        val keys = entries.map { "entry_${it.timestamp}" }
+        prefs.edit {
+            prefs.getString(KEYS_KEY, null)?.split(SEPARATOR)?.forEach { remove(it) }
+            keys.forEachIndexed { index, key -> putString(key, entries[index].toJson()) }
+            putString(KEYS_KEY, keys.joinToString(SEPARATOR))
         }
-        // Write new entries
-        val keys = entries.map { entry ->
-            val key = "entry_${entry.timestamp}"
-            editor.putString(key, entry.toJson())
-            key
-        }
-        editor.putString(KEYS_KEY, keys.joinToString(SEPARATOR))
-        editor.apply()
     }
 
     fun clearHistory() {
         val keys = prefs.getString(KEYS_KEY, null)
         if (keys != null) {
-            prefs.edit().apply {
-                for (key in keys.split(SEPARATOR)) {
-                    remove(key)
-                }
+            prefs.edit {
+                keys.split(SEPARATOR).forEach { remove(it) }
                 remove(KEYS_KEY)
-                apply()
             }
         }
     }

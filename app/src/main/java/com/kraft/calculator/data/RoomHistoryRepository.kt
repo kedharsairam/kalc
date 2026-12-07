@@ -45,7 +45,7 @@ class RoomHistoryRepository(context: Context) {
     }
 
     suspend fun deleteByExpression(expression: String, timestamp: Long) {
-        val match = dao.getRecent(500).firstOrNull {
+        val match = dao.getAll().firstOrNull {
             it.toEntry().expression == expression && it.timestamp == timestamp
         }
         match?.let { dao.deleteById(it.id) }
@@ -84,7 +84,7 @@ class RoomHistoryRepository(context: Context) {
 
     /** Older rows may carry a `plain:` marker. Rewrite them once, fail closed on crypto errors. */
     private suspend fun reencryptLegacyRows() {
-        dao.getRecent(500).forEach { entity ->
+        dao.getAll().forEach { entity ->
             val expression = if (crypto.isLegacyPlaintext(entity.expression))
                 crypto.encrypt(crypto.decrypt(entity.expression)) else entity.expression
             val result = if (crypto.isLegacyPlaintext(entity.result))

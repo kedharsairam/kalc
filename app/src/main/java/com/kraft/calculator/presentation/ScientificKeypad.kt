@@ -7,7 +7,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.kraft.calculator.domain.AngleMode
 import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KraftThemeColors
 import com.kraft.calculator.ui.theme.ThemeColors
@@ -111,13 +110,12 @@ private val keyRows = listOf(
 fun ScientificKeypad(
     onButtonPressed: (String) -> Unit,
     keypadHeight: Dp,
+    modifier: Modifier = Modifier,
     isSecondMode: Boolean = false,
     isAlphaMode: Boolean = false,
     isEngMode: Boolean = false,
     isSDMode: Boolean = false,
     isHypMode: Boolean = false,
-    angleMode: AngleMode = AngleMode.DEGREE,
-    modifier: Modifier = Modifier,
     colors: ThemeColors = if (isSystemInDarkTheme()) KraftThemeColors.dark else KraftThemeColors.light,
 ) {
     val gap = KeypadSizing.GridGap

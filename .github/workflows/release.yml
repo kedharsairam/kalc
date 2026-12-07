@@ -1,5 +1,4 @@
-name: Build & Release # @kraft-lint-ignore quality.ci-runs-the-gate — release runs only after ci.yml gates the same commit
-# Unit tests are run by ci.yml's testDebugUnitTest step on this exact commit before tagging.
+name: Build & Release
 
 on:
   push:
@@ -11,9 +10,6 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
-    # Same sibling layout as ci.yml: the app at kalc/, the foundation beside it.
-    # The `files:` globs below resolve against the workspace root, not this
-    # working directory — hence the kalc/ prefix.
     defaults:
       run:
         working-directory: kalc
@@ -23,7 +19,7 @@ jobs:
         with:
           path: kalc
 
-      - name: Checkout kraft-foundation (composite-build sibling)
+      - name: Checkout kraft-foundation
         uses: actions/checkout@v4
         with:
           repository: kedharsairam/kraft-foundation
@@ -38,6 +34,12 @@ jobs:
 
       - name: Make gradlew executable
         run: chmod +x gradlew
+
+      - name: Quality gate
+        run: node ../kraft-foundation/tools/kraft-lint/kraft-lint.js . --format github
+
+      - name: Run tests
+        run: ./gradlew testDebugUnitTest --no-daemon
 
       - name: Install release keystore from secrets
         env:
@@ -54,20 +56,17 @@ jobs:
       - name: Build release APK
         run: ./gradlew assembleRelease --no-daemon
 
-      - name: Verify release signature and write checksums
-        run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          $ANDROID_HOME/build-tools/37.0.0/apksigner verify --print-certs "$APK"
-          (cd app/build/outputs/apk/release && sha256sum app-release.apk > SHA256SUMS.txt)
-
-      - name: Rename APK with version tag
+      - name: Rename APK, verify signature, write checksums
         id: rename
         run: |
           TAG="${{ github.ref_name }}"
           VERSION="${TAG#v}"
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
-          mv app/build/outputs/apk/release/app-release.apk \
-             app/build/outputs/apk/release/Kalc-${VERSION}.apk
+          APK=app/build/outputs/apk/release/Kalc-${VERSION}.apk
+          mv app/build/outputs/apk/release/app-release.apk "$APK"
+          SIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -1)
+          "$SIGNER" verify --print-certs "$APK"
+          (cd app/build/outputs/apk/release && sha256sum Kalc-${VERSION}.apk > SHA256SUMS.txt)
 
       - name: Create Release
         uses: softprops/action-gh-release@v2

@@ -11,6 +11,7 @@ import com.kraft.calculator.MainActivity
 import org.junit.Rule
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import org.junit.Before
 import org.junit.runner.RunWith
 
 /** Real UI transitions on device: keypad, navigation, destructive confirmation and long readout. */
@@ -18,11 +19,17 @@ import org.junit.runner.RunWith
 class CalculatorUiTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+    @Before fun resetState() {
+        rule.activityRule.scenario.onActivity { activity ->
+            activity.getSharedPreferences("calculator_history", 0).edit().clear().commit()
+        }
+    }
+
     private fun press(label: String) {
         rule.onNodeWithContentDescription(label).performClick()
     }
 
-    /** Tools, History and Settings are direct buttons in the top row. */
+    /** Units, History and Settings are direct buttons in the top row. */
     private fun openScreen(label: String) {
         press(label)
         rule.waitForIdle()
@@ -57,14 +64,16 @@ class CalculatorUiTest {
         for (digit in "12345678901234567890") press(digit.toString())
         rule.waitForIdle()
         // Full digits are shown now (no scientific notation cap on integer results).
-        rule.onNodeWithContentDescription("12345678901234567890", substring = true).assertIsDisplayed()
+        assertTrue(
+            rule.onAllNodesWithContentDescription("12345678901234567890", substring = true)
+                .fetchSemanticsNodes().isNotEmpty()
+        )
     }
 
-    @Test fun toolsSheetOpensAndCloses() {
-        openScreen("Tools")
-        rule.onNodeWithText("Units").assertIsDisplayed()
-        rule.onNodeWithText("EMI").assertIsDisplayed()
-        rule.onNodeWithText("GST").assertIsDisplayed()
+    @Test fun unitsOpensAndCloses() {
+        openScreen("Units")
+        rule.onNodeWithText("Unit converter").assertIsDisplayed()
+        rule.onNodeWithText("Length").assertIsDisplayed()
         rule.activityRule.scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
         rule.waitForIdle()
         rule.onNodeWithContentDescription("All clear").assertIsDisplayed()

@@ -35,7 +35,7 @@ Kalc stores the following data locally on your device:
 
 **Kalc does not share any data with any third party.**
 
-- No internet permission is declared in the manifest. Kalc cannot make network requests.
+- `INTERNET` is declared only to fetch public currency exchange rates from jsDelivr when you use the Currency converter. No personal data is sent; rates are cached in memory for the session.
 - No analytics or crash reporting SDKs are included.
 - No advertising SDKs are included.
 - No unique device identifiers are collected or stored.
@@ -47,10 +47,10 @@ Kalc stores the following data locally on your device:
 
 ## Permissions
 
-Kalc requests no permissions beyond what is required to function as a calculator. Specifically:
+Kalc requests no permissions beyond what is required to function as a calculator:
 
-- **No internet permission** — Kalc cannot access the network.
-- **No storage permission** — History and settings are stored in app-private storage.
+- **One internet permission**, used only for public currency exchange rates.
+- **No storage permission**, history and settings are stored in app-private storage.
 - **No camera, location, contacts, or microphone permissions.**
 
 ## Security
@@ -61,12 +61,8 @@ Kalc requests no permissions beyond what is required to function as a calculator
 
 ## Updates
 
-Kalc updates are distributed via GitHub Releases. The update mechanism is manual (you download and install the APK). No automatic update check is performed — no network access means no background update checks.
+Kalc updates are distributed via GitHub Releases. The update mechanism is manual: you download and install the APK. No automatic update check is performed; Kalc never contacts a server on its own.
 
 ## Contact
 
 For questions about this policy, see the source code at [github.com/kedharsairam/kalc](https://github.com/kedharsairam/kalc).
-
----
-
-*This policy is accurate as of Kalc v2.2.0 and the December 2026 Apple-style pass. It may be updated in future versions; the updated version will be dated accordingly.*

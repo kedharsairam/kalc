@@ -27,6 +27,3 @@ Thumbs.db
 
 # Local release signing config (never commit)
 keystore.properties
-
-# Scratch design work (icons, concepts)
-work/

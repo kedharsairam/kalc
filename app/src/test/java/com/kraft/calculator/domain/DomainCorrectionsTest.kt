@@ -4,7 +4,7 @@ import org.junit.Assert.*
 import org.junit.Test
 import java.math.BigDecimal
 
-/** Regression tests for arithmetic defects found in the 2026-12 Kalc audit. */
+/** Regression tests for arithmetic edge cases in trigonometry, finance, and formatting. */
 class DomainCorrectionsTest {
     private fun eval(expression: String): Double =
         CalculatorEngine.evaluate(expression).replace("−", "-").toDouble()
@@ -89,4 +89,12 @@ class DomainCorrectionsTest {
             assertEquals(expected, e.message)
         }
     }
+
+    @Test fun asinAtOneIgnoresScale() {
+        assertEquals(90.0, eval("asin(1.000)"), 1e-9)
+        assertEquals(0.0, eval("acos(1.000)"), 1e-9)
+    }
+
+    @Test(expected = CalculatorException::class)
+    fun zeroToNegativePowerIsAnError() { eval("0^(-0.5)") }
 }

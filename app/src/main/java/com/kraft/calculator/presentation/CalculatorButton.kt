@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -64,7 +65,7 @@ data class ButtonColors(val background: Color, val foreground: Color)
 /**
  * Background/foreground pair for [style].
  *
- * One accent only — orange — used for operators, equals and active toggles, always
+ * One accent only, orange, used for operators, equals and active toggles, always
  * with dark ink. Numbers sit on neutral system surfaces; utilities, scientific,
  * memory and alpha keys are gray with secondary text. No blue/green/purple/red
  * key language remains; destructive red belongs to history clearing alone.
@@ -181,6 +182,11 @@ fun buttonDescription(label: String): String = when (label) {
     "x²" -> "Square"
     "x³" -> "Cube"
     "x⁻¹" -> "Reciprocal"
+    "10^" -> "Ten to the power"
+    "e^" -> "E to the power"
+    "nCr" -> "Combinations"
+    "nPr" -> "Permutations"
+    "°′″" -> "Degrees minutes seconds"
     "sin⁻¹", "cos⁻¹", "tan⁻¹" -> "Inverse ${label.dropLast(2)}"
     "sinh⁻¹", "cosh⁻¹", "tanh⁻¹" -> "Inverse hyperbolic ${label.dropLast(2)}"
     else -> label
@@ -189,10 +195,10 @@ fun buttonDescription(label: String): String = when (label) {
 /**
  * A circular calculator key with a spring press response.
  *
- * The shape now follows Apple's Calculator: a true circle from [KalcDesign.Key]. The key dips to
+ * The shape is a true circle from [KalcDesign.Key]. The key dips to
  * [KalcDesign.PressScale] while held and springs back on release, with a haptic tick on press;
- * both collapse under Reduce Motion. Callers give the key its size — a circle needs equal width
- * and height — and the 44dp touch-target floor is always enforced.
+ * both collapse under Reduce Motion. Callers give the key its size, a circle needs equal width
+ * and height, and the 44dp touch-target floor is always enforced.
  */
 @Composable
 fun CalculatorButton(
@@ -206,7 +212,10 @@ fun CalculatorButton(
     shape: Shape = KalcDesign.Key,
 ) {
     val (bg, fg) = buttonColors(style, isActive, colors)
-    val fontSize = buttonFontSize(style, largeFont)
+    // Keys have a fixed size; compensate for system font scale so labels stay intact
+    // at 2x text instead of clipping to "SHIF" / "ALP".
+    val systemFontScale = LocalConfiguration.current.fontScale.coerceAtLeast(1f)
+    val fontSize = buttonFontSize(style, largeFont) / systemFontScale
     val fontWeight = buttonFontWeight(style)
     val haptics = LocalHapticFeedback.current
     val hapticsEnabled = LocalHapticsEnabled.current

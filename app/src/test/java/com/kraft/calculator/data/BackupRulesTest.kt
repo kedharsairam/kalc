@@ -8,7 +8,7 @@ class BackupRulesTest {
     private fun containsAll(text: String) {
         listOf(
             "kalc_history.db", "kalc_history.db-wal", "kalc_history.db-shm",
-            "kalc_settings.preferences_pb"
+            "kalc_settings.preferences_pb", "kalc_app_state.preferences_pb"
         ).forEach { assertTrue("missing $it", text.contains(it)) }
     }
 

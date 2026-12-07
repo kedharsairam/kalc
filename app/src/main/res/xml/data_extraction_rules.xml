@@ -8,6 +8,7 @@
         <exclude domain="sharedpref" path="kalc_settings.xml"/>
         <exclude domain="sharedpref" path="calculator_history.xml"/>
         <exclude domain="file" path="datastore/kalc_settings.preferences_pb"/>
+        <exclude domain="file" path="datastore/kalc_app_state.preferences_pb"/>
     </cloud-backup>
     <device-transfer>
         <exclude domain="database" path="kalc_history.db"/>
@@ -17,5 +18,6 @@
         <exclude domain="sharedpref" path="kalc_settings.xml"/>
         <exclude domain="sharedpref" path="calculator_history.xml"/>
         <exclude domain="file" path="datastore/kalc_settings.preferences_pb"/>
+        <exclude domain="file" path="datastore/kalc_app_state.preferences_pb"/>
     </device-transfer>
 </data-extraction-rules>

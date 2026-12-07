@@ -4,22 +4,22 @@ import java.math.BigDecimal
 import java.math.BigInteger
 import java.math.MathContext
 import java.math.RoundingMode
-import kotlin.math.*
 
 /**
  * Arbitrary-precision calculator engine.
  *
  * All arithmetic is performed with [BigDecimal] at [MC] (100 significant
  * digits). Exact integer operations (factorials, combinatorics, integer
- * powers) keep every digit. Transcendental functions delegate their core to
- * kotlin.math on Double but wrap the result back into BigDecimal and use a
- * decimal-exponent decomposition so large intermediate values never overflow.
+ * powers) keep every digit. Transcendental functions use BigDecimal algorithms:
+ * range reduction with Taylor/atanh series and Newton iteration, at 112 working
+ * digits so the final 100-digit result is accurate.
  */
 object CalculatorEngine {
 
     // 100 significant digits: exact enough for every display purpose while
     // still keeping division/pow/transcendental results well beyond Double.
     private val MC = MathContext(100, RoundingMode.HALF_EVEN)
+    private val WORK = MathContext(MC.precision + 12, RoundingMode.HALF_EVEN)
 
     private val ZERO: BigDecimal = BigDecimal.ZERO
     private val ONE: BigDecimal = BigDecimal.ONE
@@ -115,6 +115,20 @@ object CalculatorEngine {
         }
     }
 
+    /** Format a result string according to the user's global output-format preference. */
+    fun formatOutput(value: String, outputFormat: String, precision: Int): String {
+        val number = runCatching { BigDecimal(value.replace("−", "-")) }.getOrNull() ?: return value
+        return when (outputFormat) {
+            "SCIENTIFIC" -> {
+                val sci = scientificExponent(number)
+                val mantissa = number.scaleByPowerOfTen(-sci).setScale(precision.coerceAtLeast(1), RoundingMode.HALF_EVEN).stripTrailingZeros()
+                "${mantissa.toPlainString()}e${sci}".replace("-", "−")
+            }
+            "ENGINEERING" -> formatNumber(number, true, precision)
+            else -> formatNumber(number, false, precision)
+        }
+    }
+
     fun normalize(expression: String): String {
         if (expression.isEmpty()) return expression
 
@@ -192,7 +206,7 @@ object CalculatorEngine {
                             append(input[i]); i++
                         }
                     }
-                    val minutes = parseNumberOrZero(minuteStr)
+                    val minutes = parseNumberOrZero(minuteStr).coerceAtMost(BigDecimal("59"))
 
                     if (i < len && input[i] == '′') {
                         i++
@@ -201,7 +215,7 @@ object CalculatorEngine {
                                 append(input[i]); i++
                             }
                         }
-                        val seconds = parseNumberOrZero(secondStr)
+                        val seconds = parseNumberOrZero(secondStr).coerceAtMost(BigDecimal("59.999"))
                         if (i < len && input[i] == '″') i++
                         val combined = value
                             .add(minutes.divide(SIXTY, MC), MC)
@@ -306,7 +320,7 @@ object CalculatorEngine {
                 throw CalculatorException("Unknown: $ident")
             }
 
-            // Minus — binary or unary (accept both unicode − and hyphen -)
+            // Minus, binary or unary (accept both unicode − and hyphen -)
             if (ch == '−' || ch == '-') {
                 if (!lastWasOperand()) {
                     tokens.add(Token(TokenType.PREFIX_OP, "−", precedence = 3))
@@ -317,7 +331,7 @@ object CalculatorEngine {
                 continue
             }
 
-            // DMS separators — skip if found independently
+            // DMS separators, skip if found independently
             if (ch == '°' || ch == '′' || ch == '″') { i++; continue }
 
             // Square root / cube root
@@ -451,7 +465,7 @@ object CalculatorEngine {
     }
 
     // ---------------------------------------------------------------------------
-    // RPN Evaluation — every stack entry is a BigDecimal
+    // RPN Evaluation, every stack entry is a BigDecimal
     // ---------------------------------------------------------------------------
     private fun evaluateRpn(rpn: List<Token>, angleMode: AngleMode): BigDecimal {
         fun toRadians(a: BigDecimal): BigDecimal = when (angleMode) {
@@ -540,36 +554,36 @@ object CalculatorEngine {
                         "∛" -> stack.add(cbrtBig(a))
                         "sin" -> {
                             val rad = toRadians(reduceAngle(a))
-                            stack.add(bd(kotlin.math.sin(rad.toDouble())))
+                            stack.add(sinCosBig(rad).first)
                         }
                         "cos" -> {
                             val rad = toRadians(reduceAngle(a))
-                            stack.add(bd(kotlin.math.cos(rad.toDouble())))
+                            stack.add(sinCosBig(rad).second)
                         }
                         "tan" -> {
                             val rad = toRadians(reduceAngle(a))
-                            if (abs(kotlin.math.cos(rad.toDouble())) < 1e-12)
-                                throw CalculatorException("Domain Error")
-                            stack.add(bd(kotlin.math.tan(rad.toDouble())))
+                            stack.add(tanBig(rad))
                         }
                         "asin" -> {
                             if (a < -ONE || a > ONE) throw CalculatorException("Domain Error")
-                            stack.add(fromRadians(bd(kotlin.math.asin(a.toDouble()))))
+                            stack.add(fromRadians(asinBig(a)))
                         }
                         "acos" -> {
                             if (a < -ONE || a > ONE) throw CalculatorException("Domain Error")
-                            stack.add(fromRadians(bd(kotlin.math.acos(a.toDouble()))))
+                            val halfPi = PI_BD.divide(TWO, WORK)
+                            val r = halfPi.subtract(asinBig(a), WORK)
+                            stack.add(fromRadians(if (r.abs() < BigDecimal.ONE.scaleByPowerOfTen(-(MC.precision - 5))) ZERO else r))
                         }
-                        "atan" -> stack.add(fromRadians(bd(kotlin.math.atan(a.toDouble()))))
+                        "atan" -> stack.add(fromRadians(atanBig(a)))
                         "sin⁻¹" -> {
                             if (a < -ONE || a > ONE) throw CalculatorException("Domain Error")
-                            stack.add(fromRadians(bd(kotlin.math.asin(a.toDouble()))))
+                            stack.add(fromRadians(asinBig(a)))
                         }
                         "cos⁻¹" -> {
                             if (a < -ONE || a > ONE) throw CalculatorException("Domain Error")
-                            stack.add(fromRadians(bd(kotlin.math.acos(a.toDouble()))))
+                            stack.add(fromRadians(PI_BD.divide(TWO, WORK).subtract(asinBig(a), WORK)))
                         }
-                        "tan⁻¹" -> stack.add(fromRadians(bd(kotlin.math.atan(a.toDouble()))))
+                        "tan⁻¹" -> stack.add(fromRadians(atanBig(a)))
                         "ln" -> {
                             if (a.signum() <= 0) throw CalculatorException("Domain Error")
                             stack.add(lnBig(a))
@@ -612,7 +626,7 @@ object CalculatorEngine {
     }
 
     // ---------------------------------------------------------------------------
-    // Numeric helpers — all exact where possible, BigDecimal where not
+    // Numeric helpers, all exact where possible, BigDecimal where not
     // ---------------------------------------------------------------------------
     private fun parseNumber(s: String): BigDecimal {
         if (s.isEmpty()) throw CalculatorException("Syntax Error")
@@ -626,9 +640,6 @@ object CalculatorEngine {
 
     private fun parseNumberOrZero(s: String): BigDecimal =
         if (s.isEmpty()) ZERO else parseNumber(s)
-
-    private fun bd(d: Double): BigDecimal =
-        if (d.isNaN() || d.isInfinite()) ZERO else BigDecimal.valueOf(d)
 
     private fun asInteger(v: BigDecimal): BigInteger? = try {
         v.stripTrailingZeros().toBigIntegerExact()
@@ -654,43 +665,172 @@ object CalculatorEngine {
         return if (s.signum() == 0) ZERO else s.scaleByPowerOfTen(-scientificExponent(s))
     }
 
-    /** Natural log: ln(mantissa) + exponent × ln(10). Works far beyond Double range. */
+    /** Natural log via atanh series with repeated square-root reduction to |m−1| < 0.01. */
     private fun lnBig(v: BigDecimal): BigDecimal {
         if (v.signum() <= 0) throw CalculatorException("Domain Error")
         val s = v.stripTrailingZeros()
-        val e = scientificExponent(s)
-        return bd(kotlin.math.ln(mantissaOf(s).toDouble()))
-            .add(BigDecimal.valueOf(e.toLong()).multiply(LN10, MC), MC)
+        val exponent = scientificExponent(s)
+        var m = mantissaOf(s)
+        var reductions = 0
+        while (m.subtract(ONE).abs() > BigDecimal("0.01")) {
+            m = sqrtBig(m)
+            reductions++
+            if (reductions > 60) break
+        }
+        val z = m.subtract(ONE, WORK).divide(m.add(ONE, WORK), WORK)
+        val z2 = z.multiply(z, WORK)
+        var power = z
+        var sum = z
+        val limit = BigDecimal.ONE.scaleByPowerOfTen(-(WORK.precision - 4))
+        var n = 1
+        while (n < 2000) {
+            power = power.multiply(z2, WORK)
+            val term = power.divide(BigDecimal.valueOf((2L * n + 1)), WORK)
+            sum = sum.add(term, WORK)
+            if (term.abs() < limit) break
+            n++
+        }
+        val lnM = sum.multiply(TWO, WORK)
+            .multiply(BigDecimal.valueOf(2L).pow(reductions), WORK)
+        return lnM.add(LN10.multiply(BigDecimal.valueOf(exponent.toLong()), WORK), MC)
     }
 
     private fun log10Big(v: BigDecimal): BigDecimal {
         if (v.signum() <= 0) throw CalculatorException("Domain Error")
-        val s = v.stripTrailingZeros()
-        val e = scientificExponent(s)
-        return BigDecimal.valueOf(e.toLong())
-            .add(bd(kotlin.math.log10(mantissaOf(s).toDouble())), MC)
+        return lnBig(v).divide(LN10, MC)
     }
 
-    /**
-     * exp(x) by splitting x/ln(10) into an integer power of ten and a small
-     * fractional remainder. The remainder is evaluated by Double (0…ln10),
-     * then re-scaled with a BigDecimal power of ten — no Infinity for large x.
-     */
+    /** exp via reduction to a small remainder, Taylor series, then rescaling by 10^k. */
     private fun expBig(v: BigDecimal): BigDecimal {
         if (v.signum() == 0) return ONE
-        val y = v.divide(LN10, MC)
-        val n = y.setScale(0, RoundingMode.FLOOR).toBigInteger()
-        val f = y.subtract(BigDecimal(n), MC) // [0,1)
-        val mantissa = bd(kotlin.math.exp(f.multiply(LN10, MC).toDouble()))
-        val shift = when {
-            n > MAX_INT_BI -> Int.MAX_VALUE
-            n < MIN_INT_BI -> Int.MIN_VALUE
-            else -> n.toInt()
+        if (v.abs() > BigDecimal("100000")) throw CalculatorException("Result too large")
+        val negative = v.signum() < 0
+        val absolute = v.abs()
+        val k = absolute.divide(LN10, WORK).setScale(0, RoundingMode.FLOOR).toBigInteger()
+        var r = absolute.subtract(BigDecimal(k).multiply(LN10, WORK), WORK)
+        var doublings = 0
+        while (r > BigDecimal("0.125")) {
+            r = r.divide(TWO, WORK)
+            doublings++
         }
-        // Compute the new scale in Long space to avoid Int overflow.
-        val rawScale = mantissa.scale().toLong() - shift.toLong()
+        var term = ONE
+        var sum = ONE
+        val limit = BigDecimal.ONE.scaleByPowerOfTen(-(WORK.precision - 4))
+        var n = 1
+        while (n < 2000) {
+            term = term.multiply(r, WORK).divide(BigDecimal.valueOf(n.toLong()), WORK)
+            sum = sum.add(term, WORK)
+            if (term.abs() < limit) break
+            n++
+        }
+        repeat(doublings) { sum = sum.multiply(sum, WORK) }
+        val shift = when {
+            k > MAX_INT_BI -> Int.MAX_VALUE
+            k < MIN_INT_BI -> Int.MIN_VALUE
+            else -> k.toInt()
+        }
+        val rawScale = sum.scale().toLong() - shift.toLong()
         val newScale = rawScale.coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
-        return BigDecimal(mantissa.unscaledValue(), newScale)
+        val scaled = BigDecimal(sum.unscaledValue(), newScale).round(MC)
+        return if (negative) ONE.divide(scaled, MC) else scaled
+    }
+
+    private fun sinSeries(x: BigDecimal): BigDecimal {
+        val x2 = x.multiply(x, WORK).negate()
+        var term = x
+        var sum = x
+        val limit = BigDecimal.ONE.scaleByPowerOfTen(-(WORK.precision - 4))
+        var n = 1
+        while (n < 2000) {
+            val d = BigDecimal.valueOf((2L * n) * (2L * n + 1))
+            term = term.multiply(x2, WORK).divide(d, WORK)
+            sum = sum.add(term, WORK)
+            if (term.abs() < limit) break
+            n++
+        }
+        return sum
+    }
+
+    private fun cosSeries(x: BigDecimal): BigDecimal {
+        val x2 = x.multiply(x, WORK).negate()
+        var term = ONE
+        var sum = ONE
+        val limit = BigDecimal.ONE.scaleByPowerOfTen(-(WORK.precision - 4))
+        var n = 1
+        while (n < 2000) {
+            val d = BigDecimal.valueOf((2L * n - 1) * (2L * n))
+            term = term.multiply(x2, WORK).divide(d, WORK)
+            sum = sum.add(term, WORK)
+            if (term.abs() < limit) break
+            n++
+        }
+        return sum
+    }
+
+    /** sine and cosine of a radian value, reduced to [0, 2π) with quadrant symmetry. */
+    private fun sinCosBig(x: BigDecimal): Pair<BigDecimal, BigDecimal> {
+        var r = x.remainder(TAU_BD)
+        if (r.signum() < 0) r = r.add(TAU_BD, WORK)
+        val half = PI_BD.divide(TWO, WORK)
+        return when {
+            r <= half -> sinSeries(r).round(MC) to cosSeries(r).round(MC)
+            r <= PI_BD -> sinSeries(PI_BD.subtract(r, WORK)).round(MC) to
+                cosSeries(PI_BD.subtract(r, WORK)).round(MC).negate()
+            r <= PI_BD.add(half, WORK) -> {
+                val t = r.subtract(PI_BD, WORK)
+                sinSeries(t).round(MC).negate() to cosSeries(t).round(MC).negate()
+            }
+            else -> {
+                val t = TAU_BD.subtract(r, WORK)
+                sinSeries(t).round(MC).negate() to cosSeries(t).round(MC)
+            }
+        }
+    }
+
+    private fun atanBig(v: BigDecimal): BigDecimal {
+        val negative = v.signum() < 0
+        val a = v.abs()
+        if (a > ONE) {
+            val result = PI_BD.divide(TWO, WORK)
+                .subtract(atanBig(ONE.divide(a, WORK)), WORK)
+            return if (negative) result.negate() else result.round(MC)
+        }
+        var z = a
+        var doublings = 0
+        while (z > BigDecimal("0.01")) {
+            z = z.divide(ONE.add(sqrtBig(ONE.add(z.multiply(z, WORK), WORK)), WORK), WORK)
+            doublings++
+        }
+        val z2 = z.multiply(z, WORK).negate()
+        var power = z
+        var sum = z
+        val limit = BigDecimal.ONE.scaleByPowerOfTen(-(WORK.precision - 4))
+        var n = 1
+        while (n < 2000) {
+            power = power.multiply(z2, WORK)
+            val term = power.divide(BigDecimal.valueOf((2L * n + 1)), WORK)
+            sum = sum.add(term, WORK)
+            if (term.abs() < limit) break
+            n++
+        }
+        var result = sum.multiply(BigDecimal.valueOf(2L).pow(doublings), WORK)
+        if (negative) result = result.negate()
+        return result.round(MC)
+    }
+
+    private fun asinBig(v: BigDecimal): BigDecimal {
+        if (v < -ONE || v > ONE) throw CalculatorException("Domain Error")
+        if (v.abs().compareTo(ONE) == 0) return PI_BD.divide(TWO, MC).multiply(v.signum().toBigDecimal(), MC)
+        val denom = sqrtBig(ONE.subtract(v.multiply(v, WORK), WORK))
+        return atanBig(v.divide(denom, WORK))
+    }
+
+    private fun tanBig(x: BigDecimal): BigDecimal {
+        val (s, c) = sinCosBig(x)
+        if (c.abs() < BigDecimal.ONE.scaleByPowerOfTen(-(MC.precision - 5))) {
+            throw CalculatorException("Domain Error")
+        }
+        return s.divide(c, MC)
     }
 
     private fun sinhBig(v: BigDecimal): BigDecimal =
@@ -705,41 +845,30 @@ object CalculatorEngine {
         return if (v.signum() < 0) t.negate() else t
     }
 
-    /** Newton iteration on BigDecimal — exact for perfect roots, full MC precision otherwise. */
+    /** Newton iteration on BigDecimal, exact for perfect roots, full MC precision otherwise. */
     private fun sqrtBig(v: BigDecimal): BigDecimal {
         if (v.signum() < 0) throw CalculatorException("Domain Error")
         if (v.signum() == 0) return ZERO
         val s = v.stripTrailingZeros()
-        val e = scientificExponent(s)
-        val rem = Math.floorMod(e, 2)
-        val grouped = s.scaleByPowerOfTen(-(e - rem))
-        val exp = (e - rem) / 2
-        var guess = bd(kotlin.math.sqrt(grouped.toDouble())).scaleByPowerOfTen(exp)
-        if (guess.signum() == 0) guess = ONE.scaleByPowerOfTen(exp)
-        repeat(12) {
-            guess = guess.add(v.divide(guess, MC), MC).divide(TWO, MC)
+        var guess = ONE.scaleByPowerOfTen(Math.floorDiv(scientificExponent(s), 2))
+        repeat(24) {
+            guess = guess.add(v.divide(guess, WORK), WORK).divide(TWO, WORK)
         }
-        return guess.stripTrailingZeros()
+        return guess.round(MC).stripTrailingZeros()
     }
 
-    /** Real cube root, including negatives — Newton iteration on |v|. */
+    /** Real cube root, including negatives, Newton iteration on |v|. */
     private fun cbrtBig(v: BigDecimal): BigDecimal {
         if (v.signum() == 0) return ZERO
         val negative = v.signum() < 0
         val absV = v.abs()
-        val s = absV.stripTrailingZeros()
-        val e = scientificExponent(s)
-        val rem = Math.floorMod(e, 3)
-        val grouped = s.scaleByPowerOfTen(-(e - rem))
-        val exp = (e - rem) / 3
-        var guess = bd(kotlin.math.cbrt(grouped.toDouble())).scaleByPowerOfTen(exp)
-        if (guess.signum() == 0) guess = ONE.scaleByPowerOfTen(exp)
-        repeat(12) {
-            guess = guess.multiply(TWO, MC)
-                .add(absV.divide(guess.multiply(guess, MC), MC), MC)
-                .divide(THREE, MC)
+        var guess = ONE.scaleByPowerOfTen(Math.floorDiv(scientificExponent(absV.stripTrailingZeros()), 3))
+        repeat(24) {
+            guess = guess.multiply(TWO, WORK)
+                .add(absV.divide(guess.multiply(guess, WORK), WORK), WORK)
+                .divide(THREE, WORK)
         }
-        val result = guess.stripTrailingZeros()
+        val result = guess.round(MC).stripTrailingZeros()
         return if (negative) result.negate() else result
     }
 
@@ -748,7 +877,10 @@ object CalculatorEngine {
         val e = asInteger(exponent)
         if (e != null) return powInteger(base, e)
         if (base.signum() < 0) throw CalculatorException("Domain Error")
-        if (base.signum() == 0) return ZERO
+        if (base.signum() == 0) {
+            if (exponent.signum() < 0) throw CalculatorException("Cannot divide by zero")
+            return ZERO
+        }
         return expBig(lnBig(base).multiply(exponent, MC))
     }
 
@@ -758,6 +890,9 @@ object CalculatorEngine {
             throw CalculatorException("Cannot divide by zero")
         if (exp.signum() < 0) return ONE.divide(powInteger(base, exp.negate()), MC)
         val stripped = base.stripTrailingZeros()
+        if (exp > BigInteger.valueOf(10000)) {
+            throw CalculatorException("Result too large")
+        }
         if (stripped.scale() <= 0 && exp.bitLength() <= 30) {
             return stripped.pow(exp.toInt()) // exact, keep every digit
         }
@@ -775,6 +910,7 @@ object CalculatorEngine {
     /** No n > 170 cap: arbitrary-precision exact factorial. */
     private fun factorial(n: BigInteger): BigDecimal {
         if (n.signum() < 0) throw CalculatorException("Domain Error")
+        if (n > BigInteger.valueOf(10000)) throw CalculatorException("Result too large")
         var result = BigInteger.ONE
         var i = BigInteger.ONE
         while (i <= n) {
@@ -804,7 +940,7 @@ object CalculatorEngine {
     }
 
     // ---------------------------------------------------------------------------
-    // Formatting — BigDecimal based, with engineering and scientific notation
+    // Formatting, BigDecimal based, with engineering and scientific notation
     // ---------------------------------------------------------------------------
     private fun formatNumber(value: BigDecimal, isEngMode: Boolean, precision: Int = 10): String {
         val p = precision.coerceAtLeast(1)
@@ -817,6 +953,7 @@ object CalculatorEngine {
             isEngMode && (absValue >= ENG_HIGH || absValue < ENG_LOW) -> {
                 val rounded = value.round(MathContext(p, RoundingMode.HALF_EVEN))
                 var exp = scientificExponent(rounded)
+                exp -= Math.floorMod(exp, 3)
                 var mantissa = rounded.scaleByPowerOfTen(-exp)
                     .round(MathContext(p, RoundingMode.HALF_EVEN))
                     .stripTrailingZeros()
@@ -835,7 +972,7 @@ object CalculatorEngine {
             }
             else -> {
                 val s = value.stripTrailingZeros()
-                // Integers are exact — print all of them, no rounding, no cap.
+                // Integers are exact, print all of them, no rounding, no cap.
                 if (s.scale() <= 0) s.toPlainString()
                 // Fractions keep the requested decimal places, with no 15-digit clamp.
                 else s.setScale(p, RoundingMode.HALF_EVEN).stripTrailingZeros().toPlainString()
@@ -867,6 +1004,7 @@ object CalculatorEngine {
         val negative = value.signum() < 0
         val absValue = value.abs()
         if (absValue.stripTrailingZeros().scale() <= 0) return value.toPlainString()
+        if (absValue < EPS) return null
 
         // Continued fraction convergents, with BigInteger numerator/denominator.
         var hPrev = BigInteger.ZERO; var kPrev = BigInteger.ONE
@@ -909,7 +1047,7 @@ object CalculatorEngine {
         mixedFraction: Boolean = false,
     ): String? = formatAsFraction(BigDecimal.valueOf(value), maxDenominator, mixedFraction)
 
-    private fun isOperatorChar(ch: Char) = ch in setOf('+', '−', '×', '÷', '^', '%')
+    private fun isOperatorChar(ch: Char) = ch in setOf('+', '−', '×', '÷', '^', '%', '-', '/', '*')
 }
 
 class CalculatorException(message: String) : Exception(message)

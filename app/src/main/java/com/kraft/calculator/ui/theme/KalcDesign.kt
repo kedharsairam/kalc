@@ -25,7 +25,7 @@ import com.kraft.ui.tokens.KraftRadius
  * surfaces drift apart.
  */
 object KalcDesign {
-    /** Calculator keys are circular — answers the "first-party calculator" shape directly. */
+    /** Calculator keys are circular. */
     val Key: Shape = CircleShape
 
     /** Grouped cards and sheets: soft, continuous corners. */

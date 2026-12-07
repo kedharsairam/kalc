@@ -22,7 +22,7 @@ object KeypadSizing {
     private const val SCI_FUNCTION_ROWS = 5
     private const val SCI_NUMBER_ROWS = 4
 
-    /** Gap used by both keypads — keep the two grid builders in sync with this value. */
+    /** Gap used by both keypads, keep the two grid builders in sync with this value. */
     val GridGap: Dp = SCI_GAP.dp
 
     private fun scientificGaps(): Dp =
@@ -42,7 +42,7 @@ object KeypadSizing {
      * Row heights that fill [availableHeight] exactly while keeping both modes identical.
      *
      * The old version only ever scaled down, so on tall screens the keypad stopped short and
-     * the display absorbed the slack — that was the empty band above the readout. Rows now
+     * the display absorbed the slack, that was the empty band above the readout. Rows now
      * grow as well as shrink, so the grid owns the space it is given.
      */
     fun metrics(availableWidth: Dp, availableHeight: Dp): KeypadMetrics {
