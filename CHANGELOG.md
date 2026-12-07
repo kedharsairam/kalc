@@ -5,6 +5,14 @@ All notable changes to Kalc are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [2.6.0] - 2026-12-07
+
+### Added
+- Manual Check for updates in Settings. It reads the public GitHub Releases API only when tapped, matches the versioned release APK, and shows the published SHA-256 checksum.
+- Optional local file verification against that checksum, handled entirely on device before the browser handoff.
+- Distinct states for up to date, update available, release without an APK, offline, rate limited, server error and malformed data.
+- ETag-cached update responses in a dedicated on-device store, so a repeat check avoids a full download.
+
 ## [2.5.0] - 2026-12-07
 
 ### Changed

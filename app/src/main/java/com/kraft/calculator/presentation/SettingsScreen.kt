@@ -1,6 +1,9 @@
 package com.kraft.calculator.presentation
 
 import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.Spring
@@ -36,12 +39,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.core.net.toUri
 import com.kraft.calculator.BuildConfig
 import com.kraft.calculator.R
 import com.kraft.calculator.data.AppSettings
 import com.kraft.calculator.data.AppTheme
 import com.kraft.calculator.domain.ConverterCategory
+import com.kraft.calculator.domain.AppUpdateInfo
 import com.kraft.calculator.ui.theme.KalcDesign
 import com.kraft.calculator.ui.theme.KalcMetrics
 import com.kraft.calculator.ui.theme.KalcFontFamily
@@ -51,6 +56,7 @@ import com.kraft.ui.tokens.KraftSpacing
 import com.kraft.ui.tokens.KraftIconSize
 import com.kraft.ui.tokens.KraftTypeScale
 import kotlinx.coroutines.delay
+import java.security.MessageDigest
 
 private object SettingsType {
     val SectionHeader = TextStyle(
@@ -107,6 +113,19 @@ private fun SettingsRoot(
     val context = LocalContext.current
     fun openUrl(url: String) = context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()))
     var confirmReset by remember { mutableStateOf(false) }
+    var expectedChecksum by remember { mutableStateOf("") }
+    var verifyMessage by remember { mutableStateOf("") }
+    val verifyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri != null) {
+            val actual = sha256Of(context, uri)
+            verifyMessage = when {
+                expectedChecksum.isBlank() -> "No checksum published for this release"
+                actual == null -> "Could not read the selected file"
+                actual.equals(expectedChecksum, ignoreCase = true) -> "Checksum matches"
+                else -> "Checksum does not match"
+            }
+        }
+    }
 
     SettingsScaffold("Settings", onBack, colors, modifier) {
         SettingsSectionHeader("APPEARANCE", colors)
@@ -139,6 +158,17 @@ private fun SettingsRoot(
             SettingsInsetDivider(colors)
             SettingsInfoRow("Version", "${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})", colors)
             SettingsInsetDivider(colors)
+            SettingsNavRow(
+                "Check for updates",
+                when {
+                    viewModel.updateChecking -> "Checking..."
+                    viewModel.updateAvailable != null -> "Update available"
+                    viewModel.updateMessage.isNotBlank() -> viewModel.updateMessage
+                    else -> "Check GitHub for a newer version"
+                },
+                Icons.Outlined.SystemUpdate, colors,
+            ) { viewModel.checkForUpdates() }
+            SettingsInsetDivider(colors)
             SettingsNavRow("Privacy policy", "What Kalc does with your data", Icons.Outlined.Shield, colors, onPrivacy)
             SettingsInsetDivider(colors)
             SettingsNavRow("Source code", "github.com/kedharsairam/kalc", Icons.Outlined.Code, colors) {
@@ -157,6 +187,22 @@ private fun SettingsRoot(
             style = SettingsType.Footer,
             color = colors.textTertiary,
             modifier = Modifier.padding(top = KraftSpacing.Spacing24, start = KraftSpacing.Spacing4),
+        )
+    }
+
+    val update = viewModel.updateAvailable
+    if (update != null) {
+        KalcUpdateDialog(
+            info = update,
+            verifyMessage = verifyMessage,
+            colors = colors,
+            onDownload = { openUrl(update.apkUrl); viewModel.dismissUpdate() },
+            onVerify = {
+                expectedChecksum = update.checksum
+                verifyMessage = ""
+                verifyLauncher.launch(arrayOf("*/*"))
+            },
+            onDismiss = { viewModel.dismissUpdate() },
         )
     }
 
@@ -749,5 +795,65 @@ private fun SettingsSliderRow(
                 ),
             )
         }
+    }
+}
+@Composable
+private fun KalcUpdateDialog(
+    info: AppUpdateInfo,
+    verifyMessage: String,
+    colors: ThemeColors,
+    onDownload: () -> Unit,
+    onVerify: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        Surface(
+            shape = KalcDesign.Card,
+            color = colors.surface,
+            modifier = Modifier.fillMaxWidth().padding(KraftSpacing.Spacing16),
+        ) {
+            Column(Modifier.padding(KraftSpacing.Spacing24)) {
+                Text("Update available", style = SettingsType.RowTitle.copy(fontWeight = FontWeight.SemiBold),
+                    color = colors.textPrimary)
+                Spacer(Modifier.height(KraftSpacing.Spacing12))
+                Text(
+                    "Version ${info.version} is available." +
+                        if (info.notes.isNotBlank()) "\n\n" + info.notes.take(400) else "",
+                    style = SettingsType.RowSubtitle, color = colors.textSecondary,
+                )
+                if (verifyMessage.isNotBlank()) {
+                    Spacer(Modifier.height(KraftSpacing.Spacing12))
+                    Text(verifyMessage, style = SettingsType.RowSubtitle, color = colors.accentOrange)
+                }
+                Spacer(Modifier.height(KraftSpacing.Spacing24))
+                Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onVerify) { Text("Verify file", color = colors.textSecondary) }
+                    Spacer(Modifier.width(KraftSpacing.Spacing8))
+                    TextButton(onClick = onDismiss) { Text("Later", color = colors.textSecondary) }
+                    Spacer(Modifier.width(KraftSpacing.Spacing8))
+                    Button(onClick = onDownload, colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.accentOrange, contentColor = colors.onAccent,
+                    )) { Text("Download") }
+                }
+            }
+        }
+    }
+}
+
+private fun sha256Of(context: android.content.Context, uri: Uri): String? {
+    return try {
+        val digest = MessageDigest.getInstance("SHA-256")
+        val stream = context.contentResolver.openInputStream(uri) ?: return null
+        stream.use { input ->
+            val buffer = ByteArray(8192)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    } catch (_: Exception) {
+        null
     }
 }

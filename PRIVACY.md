@@ -35,7 +35,7 @@ Kalc stores the following data locally on your device:
 
 **Kalc does not share any data with any third party.**
 
-- `INTERNET` is declared only to fetch public currency exchange rates from jsDelivr when you use the Currency converter. No personal data is sent; rates are cached in memory for the session.
+- `INTERNET` is used for two user-initiated requests: public currency rates from jsDelivr, and the latest release from the GitHub Releases API when you tap Check for updates. No personal data is sent. Rates are cached in memory for the session; the update response is cached on device with its ETag.
 - No analytics or crash reporting SDKs are included.
 - No advertising SDKs are included.
 - No unique device identifiers are collected or stored.
@@ -49,7 +49,7 @@ Kalc stores the following data locally on your device:
 
 Kalc requests no permissions beyond what is required to function as a calculator:
 
-- **One internet permission**, used only for public currency exchange rates.
+- **One internet permission**, used only for currency rates and the manual update check.
 - **No storage permission**, history and settings are stored in app-private storage.
 - **No camera, location, contacts, or microphone permissions.**
 
@@ -61,7 +61,7 @@ Kalc requests no permissions beyond what is required to function as a calculator
 
 ## Updates
 
-Kalc updates are distributed via GitHub Releases. The update mechanism is manual: you download and install the APK. No automatic update check is performed; Kalc never contacts a server on its own.
+Kalc updates are distributed via GitHub Releases. Check for updates is manual: Kalc asks GitHub only when you tap it, then hands the download to your browser. There is no background check and no in-app installer. You can verify the downloaded APK against the published SHA-256 checksum from the update dialog.
 
 ## Contact
 

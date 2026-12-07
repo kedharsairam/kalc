@@ -12,6 +12,10 @@ import com.kraft.calculator.domain.ConverterCategory
 import com.kraft.calculator.data.PersistedAppState
 import com.kraft.calculator.data.AppStateRepository
 import com.kraft.calculator.data.CurrencyRatesRepository
+import com.kraft.calculator.data.DataStoreUpdateCacheStore
+import com.kraft.calculator.data.UpdateRepository
+import com.kraft.calculator.domain.AppUpdateInfo
+import com.kraft.calculator.domain.UpdateCheckResult
 import com.kraft.calculator.data.RoomHistoryRepository
 import com.kraft.calculator.data.SettingsRepository
 import com.kraft.calculator.data.AppTheme
@@ -98,6 +102,36 @@ class CalculatorViewModel(application: Application) : AndroidViewModel(applicati
 
     var currencyStatus by mutableStateOf("")
         private set
+
+    var updateChecking by mutableStateOf(false)
+        private set
+    var updateAvailable by mutableStateOf<AppUpdateInfo?>(null)
+        private set
+    var updateMessage by mutableStateOf("")
+        private set
+
+    fun checkForUpdates() {
+        updateChecking = true
+        updateAvailable = null
+        updateMessage = ""
+        viewModelScope.launch {
+            val result = UpdateRepository(DataStoreUpdateCacheStore(getApplication())).latestRelease()
+            updateChecking = false
+            when (result) {
+                is UpdateCheckResult.Available -> updateAvailable = result.info
+                UpdateCheckResult.NoUpdate -> updateMessage = "Up to date"
+                UpdateCheckResult.NoAsset -> updateMessage = "Release found, but no APK attached"
+                is UpdateCheckResult.Failure -> updateMessage = when (result.kind) {
+                    UpdateCheckResult.Failure.Kind.OFFLINE -> "Offline. The app works without this check"
+                    UpdateCheckResult.Failure.Kind.RATE_LIMITED -> "GitHub rate limit. Try again later"
+                    UpdateCheckResult.Failure.Kind.SERVER -> "GitHub unavailable. Try again later"
+                    UpdateCheckResult.Failure.Kind.MALFORMED -> "Unexpected release data"
+                }
+            }
+        }
+    }
+
+    fun dismissUpdate() { updateAvailable = null }
 
     var currencyRates by mutableStateOf<Map<String, Double>>(emptyMap())
         private set

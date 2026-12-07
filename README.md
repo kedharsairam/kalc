@@ -2,7 +2,7 @@
 
 A private calculator for Android. Scientific functions, variables, 24 categories of unit conversion including live currency rates, and on-device encrypted history.
 
-**One permission.** `INTERNET` fetches public currency exchange rates from jsDelivr. No analytics, tracking, or personal data leaves the device.
+**One permission.** `INTERNET` fetches public currency rates from jsDelivr and checks GitHub for a newer release when you ask. No analytics, tracking, or personal data leaves the device.
 
 <p align="center">
   <a href="https://github.com/kedharsairam/kalc/releases/latest"><img src="https://img.shields.io/github/v/release/kedharsairam/kalc?style=for-the-badge&label=Download" alt="Download APK"></a>
@@ -24,9 +24,11 @@ A private calculator for Android. Scientific functions, variables, 24 categories
 
 **Currency rates.** Fetched on demand from jsDelivr, cached in memory for the session. Nothing personal is sent.
 
+**Check for updates.** A manual GitHub Releases check with a published SHA-256 checksum and optional local file verification. No background polling and no in-app installer.
+
 ## Privacy
 
-No accounts. No analytics. No trackers. The only network request is for public currency rates.
+No accounts. No analytics. No trackers. Two user-initiated network requests exist: public currency rates and a manual update check.
 
 History is stored on-device, excluded from backup, and encrypted at rest. Every field is sealed with AES-256-GCM under a dedicated Android Keystore key, hardware-backed where the device supports it, with a unique 12-byte IV per field. Tapping a history row to reuse it decrypts on the spot; the plaintext is never written to disk.
 
