@@ -154,9 +154,9 @@ private object ToolType {
 }
 
 /**
- * Tools screen with grouped pickers.
+ * Unit converter with grouped pickers.
  *
- * A large title, a grouped tool picker and a single calm workspace per tool. No tabs, no chips,
+ * Two right-aligned values, quiet unit labels, and a keypad for the source value. No tabs, no chips,
  * no coloured controls: one neutral system surface with one orange action where it matters.
  */
 @OptIn(ExperimentalMaterial3Api::class)

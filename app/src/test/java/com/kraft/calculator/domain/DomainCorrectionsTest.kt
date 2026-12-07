@@ -60,17 +60,6 @@ class DomainCorrectionsTest {
         assertEquals("", CalculatorEngine.normalize(")"))
     }
 
-    @Test fun emiHandlesExtremesWithoutInfinityOrNaN() {
-        val normal = FinanceCalculators.emi(100_000.0, 8.5, 240)
-        assertEquals(867.8232333655341, normal.emi, 1e-6)
-        val zero = FinanceCalculators.emi(1200.0, 0.0, 12)
-        assertEquals(100.0, zero.emi, 1e-9)
-        val tiny = FinanceCalculators.emi(1200.0, 1e-14, 12)
-        assertTrue(tiny.emi.isFinite())
-        val huge = FinanceCalculators.emi(1200.0, 1e6, 240)
-        assertTrue(huge.emi.isFinite())
-    }
-
     @Test fun usCustomaryVolumeIsInternallyConsistent() {
         val units = UnitConverter.unitsFor(ConverterCategory.VOLUME)
         fun v(symbol: String) = units.first { it.symbol == symbol }

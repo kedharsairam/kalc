@@ -86,8 +86,8 @@ fun PrivacyScreen(onBack: () -> Unit, colors: ThemeColors) {
             HorizontalDivider(thickness = KalcMetrics.Hairline,
                 color = colors.separator.copy(alpha = 0.5f),
                 modifier = Modifier.padding(start = KraftSpacing.Spacing64))
-            PrivacyItem(Icons.Outlined.Link, "One network request",
-                "The Currency converter fetches public exchange rates from jsDelivr when you use it. Nothing personal is sent.", colors)
+            PrivacyItem(Icons.Outlined.Link, "Two network requests",
+                "The Currency converter fetches public exchange rates from jsDelivr. Check for updates asks GitHub for the latest release. Both are user initiated and send nothing personal.", colors)
             HorizontalDivider(thickness = KalcMetrics.Hairline,
                 color = colors.separator.copy(alpha = 0.5f),
                 modifier = Modifier.padding(start = KraftSpacing.Spacing64))

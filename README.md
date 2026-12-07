@@ -65,15 +65,15 @@ Requires JDK 21, Android SDK 37 (`minSdk 26`).
 
 Kalc follows system appearance. Android chooses light or dark and the app follows. No in-app theme picker, no app-local palette to maintain.
 
-The visual language is quiet: monochrome surfaces and keys, a single orange accent for the primary action, rounded-square keys in Basic mode and rounded-rectangle keys in Scientific mode, rounded panels, no gradients or decorative colour.
+The visual language is quiet: monochrome surfaces and keys, a single orange accent for the primary action, circular keys in Basic mode and rounded-rectangle keys in Scientific mode, rounded panels, no gradients or decorative colour.
 
-Keys use three tiers: graphite digits, light-gray utilities with dark ink, and orange operators with white glyphs. The typeface is bundled Inter, an open stand-in for SF Pro, so it never falls back to Roboto.
+Keys use three tiers: graphite digits, light-gray utilities with dark ink, and orange operators with dark ink for contrast. The typeface is bundled Inter, an open stand-in for SF Pro, so it never falls back to Roboto.
 
-The presentation layer is built against `KalcDesign`, one contract for shapes, press springs, and screen transitions. Calculator, History, Settings, and Tools all share it: keys dip on press with a haptic tick, results animate in, Settings pushes and pops like a navigation stack, and sheets use modal presentation. Reduce Motion collapses every animation.
+The presentation layer is built against `KalcDesign`, one contract for shapes, press springs, and screen transitions. Calculator, History, Settings, and the unit converter all share it: keys dip on press with a haptic tick, results animate in, Settings pushes and pops like a navigation stack, and sheets use modal presentation. Reduce Motion collapses every animation.
 
 Spacing, radius, type, and touch targets come from kraft-foundation, following Kraft standard 1.0.0. The calculator's own display scales stay local because a readout and keypad digits are content typography, not chrome.
 
-The layout is deliberately spare: no app bar. A quiet top row holds the Basic/Sci control and an overflow menu for Tools, History, and Settings. The readout occupies only the space it needs and the keypad takes the rest.
+The layout is deliberately spare: no app bar. A quiet top row holds the Basic/Sci control and direct buttons for Units, History, and Settings. The readout occupies only the space it needs and the keypad takes the rest.
 
 The adaptive app icon follows the same language: an orange squircle with a subtle key-disc and a white equals glyph.
 

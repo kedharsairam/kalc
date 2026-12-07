@@ -25,8 +25,10 @@ Kalc stores the following data locally on your device:
 
 ### Settings
 - Your preferences (vibration toggle, decimal precision, history size) are stored locally using Android DataStore (`kalc_settings`).
+- The expression, result and converter input are stored locally in a second DataStore (`kalc_app_state`) so they survive a restart. It is excluded from backup and device transfer.
+- The last update check is cached locally in a third DataStore (`kalc_update`). It holds the release tag, download URL, notes, ETag and checksum. It is public release metadata, not personal data.
 - Appearance follows the Android system light/dark setting; Kalc has no in-app theme picker. A theme value left over from an older build is ignored.
-- DataStore stores preferences locally in a plaintext protobuf file under `files/datastore/`; that file is excluded from backup and device transfer. It is not used for secrets.
+- DataStore files are plaintext protobuf files under `files/datastore/`; the settings and app-state files are excluded from backup and device transfer. None is used for secrets.
 
 ### Legacy Data
 - If you used an earlier version of Kalc that stored history in SharedPreferences, your history is migrated to the encrypted Room database on first launch of v2.0.0+. The legacy SharedPreferences are cleared after migration.
@@ -42,7 +44,7 @@ Kalc stores the following data locally on your device:
 
 ## Backup and Transfer
 
-- Calculation history and settings are excluded from Android backup and device transfer. This prevents your calculation data from being copied to cloud backups or transferred to another device without your explicit action.
+- Calculation history, settings and app state are excluded from Android backup and device transfer. This prevents your calculation data from being copied to cloud backups or transferred to another device without your explicit action.
 - Exclusion is configured in `backup_rules.xml` and `data_extraction_rules.xml`.
 
 ## Permissions

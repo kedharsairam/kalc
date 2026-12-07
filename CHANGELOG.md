@@ -5,6 +5,16 @@ All notable changes to Kalc are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [2.6.1] - 2026-12-07
+
+### Fixed
+- README no longer describes a Tools screen, an overflow menu, rounded-square Basic keys or white operator glyphs. It now matches the shipped UI.
+- Privacy text in the app and in PRIVACY.md now names both network requests and all three on-device DataStores, including the excluded app-state file.
+- The 2.5.0 entry now records the removal of the Tools screen with its EMI and GST calculators.
+
+### Removed
+- Dead `FinanceCalculators` domain code and its EMI test. The app had no UI caller for either.
+
 ## [2.6.0] - 2026-12-07
 
 ### Added
@@ -36,6 +46,7 @@ Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
 ### Removed
 - The home-screen widget. All Glance code, resources, strings and the provider registration were removed.
+- The Tools screen with its EMI and GST calculators. Unit conversion now opens directly from the top bar.
 
 ## [2.4.0] - 2026-12-04
 

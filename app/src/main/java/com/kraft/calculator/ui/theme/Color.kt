@@ -23,13 +23,13 @@ val SurfaceTertiaryDark = Color(0xFF3A3A3C)
 
 /**
  * Three key tiers. Number keys stay graphite in both appearances, utility
- * keys use light gray with dark ink, and operators are orange with white glyphs.
+ * keys use light gray with dark ink, and operators are orange with dark ink.
  */
 val NumberKeySurface = Color(0xFF333333)
 val UtilitySurfaceLight = Color(0xFFD1D1D6)
 val UtilitySurfaceDark = Color(0xFFA5A5A5)
 val OnUtilityKey = Color(0xFF000000)
-/** White glyphs on orange for operators and equals. */
+/** Dark ink on orange for operators and equals. */
 /** Dark ink on orange fills, contrast-safe for operators and equals. */
 val DarkOnAccent = Color(0xFF1C1C1E)
 val OnAccent = DarkOnAccent
