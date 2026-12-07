@@ -9,6 +9,10 @@ object KalcMetrics {
     val SupportButtonWidth = 182.dp
     val PickerColumnMax = 156.dp
     val SegmentWidthDp = 56
+    val ModeSegmentWidthDp = 64
+    val AngleSegmentWidthDp = 52
+    val SeparatorSegmentWidthDp = 44
+    val GroupingSegmentWidthDp = 50
 
     val ExpressionFit1 = 48.sp
     val ExpressionFit2 = 36.sp

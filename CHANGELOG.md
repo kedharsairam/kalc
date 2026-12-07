@@ -5,6 +5,23 @@ All notable changes to Kalc are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [2.7.0] - 2026-12-07
+
+### Added
+- Indian number grouping in Calculator settings. Results display as 1,23,456.78 or 12,34,56,789 when selected.
+- Separator previews now update live as the decimal and grouping choices change.
+
+### Changed
+- Each segmented control now has its own width, so the labels fit without clipping the row title.
+- Segmented controls sit at the 44dp touch target instead of 34dp.
+
+### Removed
+- The AMOLED theme. Only System, Light and Dark remain. Persisted AMOLED values fall back to System on upgrade.
+
+### Fixed
+- An automated device test now checks that every control carrying a role also carries a name for screen readers.
+- GitHub Actions are pinned to SHA commits at current versions, clearing the Node 20 and mutable tag warnings.
+
 ## [2.6.1] - 2026-12-07
 
 ### Fixed

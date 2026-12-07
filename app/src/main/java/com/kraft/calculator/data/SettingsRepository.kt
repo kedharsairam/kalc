@@ -13,7 +13,7 @@ import kotlinx.coroutines.flow.map
 
 val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "kalc_settings")
 
-enum class AppTheme { SYSTEM, LIGHT, DARK, AMOLED }
+enum class AppTheme { SYSTEM, LIGHT, DARK }
 
 data class AppSettings(
     val vibrationEnabled: Boolean = true,

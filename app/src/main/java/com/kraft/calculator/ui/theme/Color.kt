@@ -37,11 +37,6 @@ val OnAccent = DarkOnAccent
 val OnGraphite = Color(0xFFFFFFFF)
 val OnGraphiteSecondary = Color(0xFFEBEBF5)
 
-// AMOLED grey variant retained for persisted AppTheme values; never selected by the UI.
-val BackgroundDarkGrey = Color(0xFF121212)
-val SurfaceDarkGrey = Color(0xFF1E1E1E)
-val SurfaceSecondaryDarkGrey = Color(0xFF2A2A2A)
-val SurfaceTertiaryDarkGrey = Color(0xFF3A3A3A)
 
 // -- Text --
 val TextPrimaryLight = Color(0xFF000000)
@@ -161,28 +156,5 @@ object KraftThemeColors {
         onSegmentSelected = OnSegmentSelectedDark,
     )
 
-    /** Dark-grey variant kept only so persisted AppTheme.AMOLED still resolves. */
-    val amoledGrey = ThemeColors(
-        background = BackgroundDarkGrey,
-        surface = SurfaceDarkGrey,
-        surfaceSecondary = SurfaceSecondaryDarkGrey,
-        surfaceTertiary = SurfaceTertiaryDarkGrey,
-        numberSurface = NumberKeySurface,
-        utilitySurface = UtilitySurfaceDark,
-        onUtility = OnUtilityKey,
-        onAccent = OnAccent,
-        textPrimary = TextPrimaryDark,
-        textSecondary = TextSecondaryDark,
-        textTertiary = TextTertiaryDark,
-        separator = SeparatorDark,
-        accentBlue = ControlFillDark,
-        accentRed = AccentRed,
-        accentGreen = TextSecondaryDark,
-        accentOrange = AccentOrangeDark,
-        accentYellow = TextSecondaryDark,
-        accentPurple = TextSecondaryDark,
-        accentEquals = AccentOrangeDark,
-        segmentSelected = SegmentSelectedDark,
-        onSegmentSelected = OnSegmentSelectedDark,
-    )
+
 }

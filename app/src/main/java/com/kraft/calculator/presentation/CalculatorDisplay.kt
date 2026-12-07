@@ -427,10 +427,23 @@ fun formatWithGrouping(
         val isNegative = value.startsWith("−")
         val abs = if (isNegative) value.drop(1) else value
         val parts = abs.split(".")
-        val intPart = runCatching { java.math.BigInteger(parts[0]) }.getOrNull() ?: return value
-        if (intPart.abs() < java.math.BigInteger.valueOf(1000)) return value
-        val grouped = java.math.BigInteger(parts[0]).toString(10)
-            .reversed().chunked(3).joinToString(groupingSeparator).reversed()
+        val digits = parts[0]
+        val grouped = if (groupingSeparator == "IN") {
+            // Indian system: 1,23,456.78 then 12,34,56,789. First group is 3 digits,
+            // every group after that is 2.
+            when {
+                digits.length <= 3 -> digits
+                else -> {
+                    val head = digits.take(digits.length - 3)
+                    val tail = digits.takeLast(3)
+                    head.reversed().chunked(2).joinToString(",").reversed() + "," + tail
+                }
+            }
+        } else {
+            if (digits.length <= 3) digits
+            else digits.reversed().chunked(3).joinToString(groupingSeparator).reversed()
+        }
+        if (grouped == digits) return value
         val result = if (parts.size > 1) "$grouped$decimalSeparator${parts[1]}" else grouped
         return if (isNegative) "−$result" else result
     } catch (_: Exception) {

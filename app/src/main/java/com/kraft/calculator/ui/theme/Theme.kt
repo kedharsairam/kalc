@@ -61,7 +61,6 @@ fun ThemeColors.fromTheme(theme: AppTheme, systemIsDark: Boolean): ThemeColors =
     AppTheme.SYSTEM -> if (systemIsDark) KraftThemeColors.dark else KraftThemeColors.light
     AppTheme.LIGHT -> KraftThemeColors.light
     AppTheme.DARK -> KraftThemeColors.dark
-    AppTheme.AMOLED -> KraftThemeColors.amoledGrey
 }
 
 /** Active colours for the current tree, always light or dark (never a custom scheme). */

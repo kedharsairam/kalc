@@ -241,10 +241,11 @@ private fun CalculatorSettings(
     }
     SettingsSectionHeader("INPUT", colors)
     SettingsGroup(colors) {
-        SettingsSegmentedRow("Default mode", listOf("BASIC" to "Basic", "SCIENTIFIC" to "Sci"), s.defaultMode, colors) { vm.setDefaultMode(it) }
+        SettingsSegmentedRow("Default mode", listOf("BASIC" to "Basic", "SCIENTIFIC" to "Sci"), s.defaultMode, colors,
+            segmentWidth = KalcMetrics.ModeSegmentWidthDp.dp) { vm.setDefaultMode(it) }
         SettingsInsetDivider(colors)
         SettingsSegmentedRow("Default angle", listOf("DEGREE" to "DEG", "RADIAN" to "RAD", "GRAD" to "GRAD"),
-            s.defaultAngle, colors) { vm.setDefaultAngle(it) }
+            s.defaultAngle, colors, segmentWidth = KalcMetrics.AngleSegmentWidthDp.dp) { vm.setDefaultAngle(it) }
         SettingsInsetDivider(colors)
         OutputFormatRow(s.outputFormat, colors) { vm.setOutputFormat(it) }
         SettingsInsetDivider(colors)
@@ -252,10 +253,19 @@ private fun CalculatorSettings(
             s.acButton, { vm.setAcButton(it) }, colors)
         SettingsInsetDivider(colors)
         SettingsSegmentedRow("Decimal separator", listOf("." to ".", "," to ","), s.decimalSeparator, colors,
-            preview = "1234.56") { vm.setDecimalSeparator(it) }
+            preview = "1234${s.decimalSeparator}56", segmentWidth = KalcMetrics.SeparatorSegmentWidthDp.dp) { vm.setDecimalSeparator(it) }
         SettingsInsetDivider(colors)
-        SettingsSegmentedRow("Grouping", listOf("," to ",", " " to "Space", "." to "."),
-            s.groupingSeparator, colors, preview = "1,234.56") { vm.setGroupingSeparator(it) }
+        SettingsSegmentedRow(
+            "Grouping",
+            listOf("," to ",", " " to "Space", "." to ".", "IN" to "Indian"),
+            s.groupingSeparator, colors,
+            segmentWidth = KalcMetrics.GroupingSegmentWidthDp.dp,
+            preview = formatWithGrouping(
+                "1234567.89",
+                decimalSeparator = s.decimalSeparator,
+                groupingSeparator = s.groupingSeparator,
+            ),
+        ) { vm.setGroupingSeparator(it) }
     }
 }
 
@@ -454,14 +464,13 @@ private fun ThemePills(theme: AppTheme, colors: ThemeColors, onSelect: (AppTheme
                         AppTheme.SYSTEM -> "System"
                         AppTheme.LIGHT -> "Light"
                         AppTheme.DARK -> "Dark"
-                        AppTheme.AMOLED -> "AMOLED"
                     },
                     color = if (active) colors.onAccent else colors.textSecondary,
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                 )
             }
-            if (option != AppTheme.AMOLED) Spacer(Modifier.width(KraftSpacing.Spacing8))
+            if (option != AppTheme.DARK) Spacer(Modifier.width(KraftSpacing.Spacing8))
         }
     }
 }
@@ -633,6 +642,7 @@ private fun SettingsSegmentedRow(
     selected: String,
     colors: ThemeColors,
     preview: String? = null,
+    segmentWidth: androidx.compose.ui.unit.Dp = KalcMetrics.SegmentWidthDp.dp,
     onSelect: (String) -> Unit,
 ) {
     Row(
@@ -646,7 +656,7 @@ private fun SettingsSegmentedRow(
         }
         Spacer(Modifier.width(KraftSpacing.Spacing8))
         Row(
-            Modifier.width(KalcMetrics.SegmentWidthDp.dp * options.size)
+            Modifier.width(segmentWidth * options.size)
                 .height(KraftSpacing.TouchTarget)
                 .clip(KalcDesign.Control).background(colors.surfaceTertiary),
         ) {
