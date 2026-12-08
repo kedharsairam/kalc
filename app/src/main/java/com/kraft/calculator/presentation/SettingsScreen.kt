@@ -230,7 +230,7 @@ private fun CalculatorSettings(
         SettingsSliderRow("Decimal precision", Icons.Outlined.Numbers, s.decimalPrecision.toString(),
             s.decimalPrecision.toFloat(), 2f..15f, { vm.setPrecision(it) }, colors)
         SettingsInsetDivider(colors)
-        SettingsSwitchRow("Digit grouping", "Thousands separators in results", Icons.Outlined.Numbers,
+        SettingsSwitchRow("Digit grouping", "Group long numbers in results", Icons.Outlined.Numbers,
             s.digitGrouping, { vm.setDigitGrouping(it) }, colors)
         SettingsInsetDivider(colors)
         SettingsSwitchRow("Middle zero", "Show 0 before a decimal", Icons.Outlined.Numbers,
@@ -827,23 +827,39 @@ private fun KalcUpdateDialog(
                     color = colors.textPrimary)
                 Spacer(Modifier.height(KraftSpacing.Spacing12))
                 Text(
-                    "Version ${info.version} is available." +
-                        if (info.notes.isNotBlank()) "\n\n" + info.notes.take(400) else "",
+                    "Version ${info.version} is available.",
                     style = SettingsType.RowSubtitle, color = colors.textSecondary,
                 )
+                val summary = info.notes.lineSequence()
+                    .map { it.trim() }
+                    .filter { it.isNotBlank() && !it.startsWith("#") && !it.startsWith("```") }
+                    .map { it.replace(Regex("\\*\\*|`"), "") }
+                    .take(3)
+                    .joinToString("\n")
+                if (summary.isNotBlank()) {
+                    Spacer(Modifier.height(KraftSpacing.Spacing8))
+                    Text(summary, style = SettingsType.RowSubtitle, color = colors.textTertiary)
+                }
                 if (verifyMessage.isNotBlank()) {
                     Spacer(Modifier.height(KraftSpacing.Spacing12))
                     Text(verifyMessage, style = SettingsType.RowSubtitle, color = colors.accentOrange)
                 }
                 Spacer(Modifier.height(KraftSpacing.Spacing24))
-                Row(horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onVerify) { Text("Verify file", color = colors.textSecondary) }
-                    Spacer(Modifier.width(KraftSpacing.Spacing8))
-                    TextButton(onClick = onDismiss) { Text("Later", color = colors.textSecondary) }
-                    Spacer(Modifier.width(KraftSpacing.Spacing8))
-                    Button(onClick = onDownload, colors = ButtonDefaults.buttonColors(
+                Button(
+                    onClick = onDownload,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = KraftSpacing.TouchTarget),
+                    colors = ButtonDefaults.buttonColors(
                         containerColor = colors.accentOrange, contentColor = colors.onAccent,
-                    )) { Text("Download") }
+                    ),
+                ) { Text("Download APK") }
+                Spacer(Modifier.height(KraftSpacing.Spacing8))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = onVerify) { Text("Verify downloaded file", color = colors.textSecondary) }
+                    TextButton(onClick = onDismiss) { Text("Later", color = colors.textSecondary) }
                 }
             }
         }

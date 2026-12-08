@@ -5,6 +5,13 @@ All notable changes to Kalc are documented here.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Kalc follows [Semantic Versioning](https://semver.org/spec/v2.0.0/).
 
+## [2.7.1] - 2026-12-08
+
+### Fixed
+- Update dialog actions now use a full-width Download APK button with the secondary actions spaced below it.
+- Release notes in the dialog are rendered as plain text without raw Markdown headings or backticks.
+- Digit grouping subtitle no longer says "Thousands separators", which was wrong for Indian grouping.
+
 ## [2.7.0] - 2026-12-07
 
 ### Added
